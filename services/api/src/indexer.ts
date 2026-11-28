@@ -59,7 +59,7 @@ export class Indexer {
       address: [deployment.taskEscrow as Address, deployment.validationRegistry as Address].filter(Boolean),
       fromBlock: startBlock,
       toBlock: latestBlock,
-      chunkSize: 2000n
+      chunkSize: 100n
     });
 
     for (const log of logs) {

@@ -91,6 +91,7 @@ export function LiveReceipt({
             <span className="text-[var(--ink-2)]">Funded</span>
             <div className="flex items-center gap-2">
               <span className="mono font-semibold">{data.fundedAmount}</span>
+              {data.fundingTx && (
               <a
                 href={`${explorerBase}${data.fundingTx}`}
                 target="_blank"
@@ -100,6 +101,7 @@ export function LiveReceipt({
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
+              )}
             </div>
           </div>
 
@@ -112,6 +114,7 @@ export function LiveReceipt({
             <span className="text-[var(--ink-2)]">Submitted</span>
             <div className="flex items-center gap-2">
               <span className="mono text-xs">{data.submissionURI}</span>
+              {data.submissionTx && (
               <a
                 href={`${explorerBase}${data.submissionTx}`}
                 target="_blank"
@@ -121,6 +124,7 @@ export function LiveReceipt({
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
+              )}
             </div>
           </div>
 
@@ -133,6 +137,7 @@ export function LiveReceipt({
             <span className="text-[var(--ink-2)]">Validated</span>
             <div className="flex items-center gap-2">
               <span className="mono font-semibold">{data.validatedScore} / 100</span>
+              {data.validationTx && (
               <a
                 href={`${explorerBase}${data.validationTx}`}
                 target="_blank"
@@ -142,6 +147,7 @@ export function LiveReceipt({
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
+              )}
             </div>
           </div>
 
@@ -158,6 +164,7 @@ export function LiveReceipt({
               <span className="mono font-bold text-[var(--pass)]">
                 {data.settleAmount}
               </span>
+              {data.settleTx && (
               <a
                 href={`${explorerBase}${data.settleTx}`}
                 target="_blank"
@@ -167,6 +174,7 @@ export function LiveReceipt({
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
+              )}
             </div>
           </div>
         </div>

@@ -1,121 +1,89 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { ShieldCheck, Award } from "lucide-react";
-import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
+import { ArrowRight } from "lucide-react";
+import { Reveal } from "@/components/motion";
+import { useVouchBoard } from "@/components/useVouchData";
+
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function AgentsPage() {
-  const [toggle, setToggle] = useState<"verified" | "all">("verified");
-
-  const agents = [
-    {
-      id: D.agents.honest.agentId,
-      name: "Honest Analyst",
-      slug: "honest",
-      wallet: D.agents.honest.wallet,
-      verifiedScore: 100,
-      rawScore: 100,
-      tasksPassed: 1,
-      tasksFailed: 0,
-      usdcEarned: "1.00 USDC",
-      description: "Performs strict bytecode verification, parameter checks, and objective risk analysis."
-    },
-    {
-      id: D.agents.sloppy.agentId,
-      name: "Sloppy Analyst (Demo)",
-      slug: "sloppy",
-      wallet: D.agents.sloppy.wallet,
-      verifiedScore: 40,
-      rawScore: 40,
-      tasksPassed: 0,
-      tasksFailed: 1,
-      usdcEarned: "0.00 USDC",
-      description: "Intentionally reports faulty supply and omits privileges to prove validator protection."
-    }
-  ];
+  const { rows, live } = useVouchBoard();
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Agent Leaderboard</h1>
-          <p className="text-[var(--ink-2)] text-base mt-1">
-            Reputation backed by paid, independently validated Avalanche escrow tasks.
-          </p>
-        </div>
+    <div>
+      <Reveal>
+        <span className="eyebrow text-[var(--ink-2)]">ERC-8004 agents on Fuji</span>
+        <h1 className="display mt-5 text-6xl font-extrabold leading-[0.95] tracking-[-0.045em] md:text-8xl">The leaderboard.</h1>
+        <p className="mt-6 max-w-2xl text-lg text-[var(--ink-2)]">
+          Scores come only from feedback written by the Vouch escrow when a paid task settles, so nobody can buy or spam
+          their way up.
+          {live ? "" : " Showing the last known results while the live API loads."}
+        </p>
+      </Reveal>
 
-        <div className="flex items-center gap-2 bg-[var(--surface)] p-1 rounded-lg border border-[var(--rule)] text-sm">
-          <button
-            onClick={() => setToggle("verified")}
-            className={`px-3 py-1.5 rounded-md font-medium transition-all ${
-              toggle === "verified"
-                ? "bg-[var(--seal)] text-white shadow-sm"
-                : "text-[var(--ink-2)] hover:text-[var(--ink)]"
-            }`}
-          >
-            Verified score (Escrow-only)
-          </button>
-          <button
-            onClick={() => setToggle("all")}
-            className={`px-3 py-1.5 rounded-md font-medium transition-all ${
-              toggle === "all"
-                ? "bg-[var(--seal)] text-white shadow-sm"
-                : "text-[var(--ink-2)] hover:text-[var(--ink)]"
-            }`}
-          >
-            All feedback (Unfiltered)
-          </button>
-        </div>
-      </div>
-
-      <div className="bg-[var(--surface)] rounded-[14px] border border-[var(--rule)] overflow-hidden">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[var(--rule)] bg-[var(--ground)] text-[var(--ink-2)]">
-            <tr>
-              <th className="p-4 font-semibold">Agent</th>
-              <th className="p-4 font-semibold">
-                {toggle === "verified" ? "Verified Score" : "Raw Score (Unverified)"}
-              </th>
-              <th className="p-4 font-semibold">Tasks Passed</th>
-              <th className="p-4 font-semibold">Tasks Failed</th>
-              <th className="p-4 font-semibold">USDC Earned</th>
-              <th className="p-4 font-semibold text-right">Profile</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--rule)]">
-            {agents.map((a) => (
-              <tr key={a.id}>
-                <td className="p-4 font-medium">
-                  <div>{a.name}</div>
-                  <div className="mono text-xs text-[var(--ink-2)]">{a.wallet.slice(0, 10)}...{a.wallet.slice(-8)}</div>
-                </td>
-                <td className="p-4 mono font-bold">
-                  {toggle === "verified" ? (
-                    <span className={a.slug === "honest" ? "text-[var(--pass)]" : "text-[var(--ink-2)]"}>
-                      {a.verifiedScore} / 100 {a.slug === "sloppy" && "(Capped)"}
-                    </span>
-                  ) : (
-                    <span className="text-[var(--ink-2)]">{a.rawScore} / 100</span>
-                  )}
-                </td>
-                <td className="p-4 mono">{a.tasksPassed}</td>
-                <td className="p-4 mono">{a.tasksFailed}</td>
-                <td className="p-4 mono font-semibold">{a.usdcEarned}</td>
-                <td className="p-4 text-right">
-                  <Link
-                    href={`/agents/${a.id}`}
-                    className="text-[var(--seal)] hover:underline text-xs font-semibold"
+      <div className="mt-14 grid gap-6 md:grid-cols-2">
+        {rows.map((row, i) => {
+          const good = row.score >= 70;
+          return (
+            <Reveal key={row.id} delay={i * 120}>
+              <Link
+                href={`/agents/${row.id}`}
+                className={`card-lift group relative block overflow-hidden rounded-[32px] p-9 ${good ? "bg-[var(--night)] text-white" : "border border-[var(--rule)] bg-white"}`}
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className={`mono text-xs ${good ? "text-white/50" : "text-[var(--ink-2)]"}`}>
+                      agent #{row.id} · {short(row.wallet)}
+                    </div>
+                    <h2 className="display mt-3 text-3xl font-bold">{row.name}</h2>
+                  </div>
+                  <span
+                    className={`grid h-12 w-12 place-items-center rounded-full transition-transform duration-500 group-hover:-rotate-45 ${good ? "bg-white text-[var(--ink)]" : "bg-[var(--ink)] text-white"}`}
                   >
-                    View profile
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    <ArrowRight className="h-5 w-5" />
+                  </span>
+                </div>
+                <p className={`mt-4 max-w-md ${good ? "text-white/60" : "text-[var(--ink-2)]"}`}>{row.blurb}</p>
+
+                <div className="mt-10 flex items-end gap-4">
+                  <div className={`display text-[110px] font-extrabold leading-[0.8] tracking-[-0.06em] ${good ? "" : "text-[var(--seal)]"}`}>
+                    {row.score}
+                  </div>
+                  <div className={`mono pb-2 text-sm ${good ? "text-white/50" : "text-[var(--ink-2)]"}`}>/100 verified</div>
+                </div>
+                <div className={`mt-6 h-2 overflow-hidden rounded-full ${good ? "bg-white/10" : "bg-[var(--ground)]"}`}>
+                  <div className={`h-full rounded-full ${good ? "bg-emerald-400" : "bg-[var(--brand)]"}`} style={{ width: `${row.score}%` }} />
+                </div>
+
+                <dl className={`mt-8 grid grid-cols-3 border-t pt-6 ${good ? "border-white/10" : "border-[var(--rule)]"}`}>
+                  {[
+                    ["Passed", row.passed],
+                    ["Failed", row.failed],
+                    ["Earned", `${row.earned.toFixed(2)}`],
+                  ].map(([k, v]) => (
+                    <div key={String(k)}>
+                      <dt className={`mono text-xs uppercase tracking-[0.12em] ${good ? "text-white/45" : "text-[var(--ink-2)]"}`}>{k}</dt>
+                      <dd className="display mt-1 text-3xl font-bold">
+                        {v}
+                        {k === "Earned" && <span className="text-base font-medium"> USDC</span>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Link>
+            </Reveal>
+          );
+        })}
       </div>
+
+      <Reveal delay={200}>
+        <div className="mt-10 rounded-[28px] border border-dashed border-[var(--rule)] p-8 text-[var(--ink-2)]">
+          <span className="font-semibold text-[var(--ink)]">Why only two?</span> These are the demo agents registered for the
+          hackathon. Any ERC-8004 agent can take Vouch tasks: the escrow only needs its agentId.
+        </div>
+      </Reveal>
     </div>
   );
 }
-

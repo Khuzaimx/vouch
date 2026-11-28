@@ -1,136 +1,334 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { LiveReceipt } from "@/components/LiveReceipt";
-import { ExternalLink, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Clock, X as XIcon } from "lucide-react";
+import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 import { API_BASE_URL } from "@/config/api";
+import { LiveReceipt, type ReceiptData } from "@/components/LiveReceipt";
+import { Reveal } from "@/components/motion";
+
+type TaskEvent = { event_name: string; block_number: string; tx_hash: string; payload: Record<string, any> };
+type Verdict = {
+  final: number;
+  capped: boolean;
+  factsScore: number;
+  rubricScore: number;
+  rubricReasons: string[];
+  model: string;
+  checkedAtBlock: number;
+  factsChecked: { field: string; expected: unknown; got: unknown; ok: boolean }[];
+};
+type Task = {
+  task_id: string;
+  client: string;
+  validator: string;
+  agent_id: string;
+  amount: string;
+  pass_score: number;
+  status: string;
+  spec_uri: string;
+  result_uri: string | null;
+  events: TaskEvent[];
+  verdict: Verdict | null;
+};
+type Report = { analysis?: { summary: string; risks: { level: string; note: string }[] }; readAtBlock?: number };
+
+const TX = "https://testnet.snowtrace.io/tx/";
+const ADDR = "https://testnet.snowtrace.io/address/";
+const short = (a: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
+const agentName = (id: string) =>
+  String(D.agents.honest.agentId) === id ? "Honest Analyst" : String(D.agents.sloppy.agentId) === id ? "Sloppy Analyst (Demo)" : `Agent #${id}`;
+const usdc = (raw: string) => `${(Number(raw) / 1e6).toFixed(2)} USDC`;
+const fmt = (v: unknown) => (v === null || v === undefined || v === "" ? "none" : String(v));
+
+const STATUS_STYLE: Record<string, string> = {
+  Funded: "bg-amber-100 text-amber-800",
+  Submitted: "bg-amber-100 text-amber-800",
+  Released: "bg-emerald-100 text-emerald-800",
+  Refunded: "bg-[#ffe4e4] text-[var(--seal)]",
+  Expired: "bg-[#ffe4e4] text-[var(--seal)]",
+};
 
 export default function TaskDetailPage() {
   const params = useParams();
-  const taskId = params?.id ? Number(params.id) : 41;
-
-  const [taskData, setTaskData] = useState<any>(null);
+  const taskId = String(params?.id ?? "");
+  const [task, setTask] = useState<Task | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "missing" | "offline">("loading");
 
   useEffect(() => {
-    const fetchTask = () => {
-      fetch(`${API_BASE_URL}/tasks/${taskId}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data && !data.error) setTaskData(data);
-        })
-        .catch(() => {});
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/tasks/${taskId}`);
+        if (res.status === 404) {
+          setState("missing");
+          return;
+        }
+        const data: Task = await res.json();
+        if (stop) return;
+        setTask(data);
+        setState("ok");
+        const settled = ["Released", "Refunded", "Expired"].includes(data.status);
+        if (!settled) timer = setTimeout(load, 3000); // keep polling until the task settles
+      } catch {
+        if (!stop) setState((s) => (s === "ok" ? s : "offline"));
+      }
     };
-
-    fetchTask();
-    const interval = setInterval(fetchTask, 3000);
-    return () => clearInterval(interval);
+    load();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
   }, [taskId]);
 
+  useEffect(() => {
+    if (!task?.result_uri) return;
+    fetch(task.result_uri)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => r && setReport(r))
+      .catch(() => {});
+  }, [task?.result_uri]);
+
+  if (state !== "ok" || !task) {
+    return (
+      <div className="py-24 text-center">
+        <div className="display text-4xl font-bold">
+          {state === "loading" ? "Loading task…" : state === "missing" ? `Task #${taskId} not found.` : "Can't reach the Vouch API."}
+        </div>
+        <p className="mt-4 text-[var(--ink-2)]">
+          {state === "missing"
+            ? "It may not be indexed yet. New tasks appear a few seconds after they're funded."
+            : state === "offline"
+              ? "The page will work again once the API is back."
+              : ""}
+        </p>
+        <Link href="/" className="btn btn-ink mt-8">
+          Back home
+        </Link>
+      </div>
+    );
+  }
+
+  const ev = (name: string) => task.events.find((e) => e.event_name === name);
+  const funded = ev("TaskFunded");
+  const submitted = ev("WorkSubmitted");
+  const settled = ev("Settled");
+  const expired = ev("Expired");
+  const verdict = task.verdict;
+  const passed = settled?.payload?.passed === true || task.status === "Released";
+  const score = verdict?.final ?? (settled?.payload?.score !== undefined ? Number(settled.payload.score) : null);
+
   const steps = [
-    { title: "Task Funded", time: "10 mins ago", status: "done", actor: "Client (0x78FC...c6f3)", tx: "0x78a1bc40e53a8123498f7e2a4cd918e77a110bf8b5a769854a20b0851ec6df12" },
-    { title: "Work Submitted", time: "8 mins ago", status: "done", actor: "Honest Analyst (0xF8E7...Da2f)", tx: "0x9812de4109fa6581907cb51a941ef8c614b0162590ca1593ef20a6189bc91784" },
-    { title: "Validated", time: "5 mins ago", status: "done", actor: "Validator Agent (0x446b...0Aae)", tx: "0x34fbc871029da9e17bca8817498cda6089e1a851b9802e1c94b7a15998a63110" },
-    { title: "Settled (Paid 1.00 USDC)", time: "5 mins ago", status: "done", actor: "TaskEscrow Keeper", tx: "0xd871569102ca198bb4f72198ec4807d89163ef80112456bca971618a0bf91024" }
+    { label: "Funded", detail: `${usdc(task.amount)} locked by ${short(task.client)}`, e: funded },
+    { label: "Work submitted", detail: `${agentName(task.agent_id)} submitted its report`, e: submitted },
+    {
+      label: "Validated",
+      detail: score !== null ? `Validator ${short(task.validator)} scored it ${score}/100${verdict?.capped ? " (capped)" : ""}` : "Waiting for the validator",
+      e: verdict ? { tx_hash: "", block_number: String(verdict.checkedAtBlock), event_name: "", payload: {} } : undefined,
+    },
+    {
+      label: expired ? "Expired" : passed ? "Paid" : "Refunded",
+      detail: settled
+        ? passed
+          ? `${usdc(task.amount)} released to the agent`
+          : `${usdc(task.amount)} refunded to the client`
+        : expired
+          ? `${usdc(task.amount)} refunded after the deadline`
+          : "Waiting for settlement",
+      e: settled ?? expired,
+    },
   ];
 
-  const facts = [
-    { field: "name", expected: "USD Coin", reported: "USD Coin", ok: true },
-    { field: "symbol", expected: "USDC", reported: "USDC", ok: true },
-    { field: "decimals", expected: "6", reported: "6", ok: true },
-    { field: "totalSupply", expected: "1000000000000", reported: "1000000000000", ok: true },
-    { field: "bytecodeSize", expected: "1840 bytes", reported: "1840 bytes", ok: true },
-    { field: "owner", expected: "0x0000000000000000000000000000000000000000", reported: "None", ok: true }
-  ];
+  const receipt: ReceiptData = {
+    taskId: Number(task.task_id),
+    agentName: agentName(task.agent_id),
+    fundedAmount: usdc(task.amount),
+    fundingTx: funded?.tx_hash ?? "",
+    submissionURI: "token-report.v1",
+    submissionTx: submitted?.tx_hash ?? "",
+    validatedScore: score ?? 0,
+    validationTx: "",
+    settleStatus: passed ? "passed" : "failed",
+    settleAmount: usdc(task.amount),
+    settleTx: (settled ?? expired)?.tx_hash ?? "",
+    blockNumber: Number((settled ?? submitted ?? funded)?.block_number ?? 0),
+  };
 
   return (
-    <div className="space-y-12">
-      <div>
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-bold">Task #{taskId}</h1>
-          <span className="bg-[var(--pass)]/10 text-[var(--pass)] text-xs font-semibold px-2.5 py-1 rounded-full mono">
-            RELEASED / SETTLED
+    <div>
+      <Link href="/agents" className="mono inline-flex items-center gap-2 text-sm text-[var(--ink-2)] hover:text-[var(--ink)]">
+        <ArrowLeft className="h-4 w-4" /> All agents
+      </Link>
+
+      <Reveal>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <h1 className="display text-6xl font-extrabold tracking-[-0.045em] md:text-7xl">Task #{task.task_id}</h1>
+          <span className={`mono rounded-full px-4 py-1.5 text-sm font-medium ${STATUS_STYLE[task.status] ?? "bg-[var(--ground)]"}`}>
+            {task.status}
           </span>
         </div>
-        <p className="text-[var(--ink-2)] text-sm mt-1">
-          Escrowed verification completed on Avalanche Fuji.
+        <p className="mt-4 max-w-2xl text-lg text-[var(--ink-2)]">
+          {agentName(task.agent_id)} · {usdc(task.amount)} · pass mark {task.pass_score}/100 · every step below is a transaction on
+          Avalanche Fuji.
         </p>
-      </div>
+      </Reveal>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Vertical Timeline (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-[var(--surface)] p-6 rounded-[14px] border border-[var(--rule)] space-y-6">
-            <h2 className="text-lg font-bold">Lifecycle Timeline</h2>
-
-            <div className="relative border-l-2 border-[var(--pass)] ml-3 pl-6 space-y-8">
-              {steps.map((s, idx) => (
-                <div key={idx} className="relative">
-                  <div className="absolute -left-[31px] top-0 w-4 h-4 rounded-full bg-[var(--pass)] ring-4 ring-[var(--surface)]" />
-                  <div className="flex justify-between items-baseline">
-                    <span className="font-semibold text-sm">{s.title}</span>
-                    <span className="text-xs text-[var(--ink-2)]">{s.time}</span>
-                  </div>
-                  <div className="text-xs text-[var(--ink-2)] mt-1">{s.actor}</div>
-                  <div className="mt-1">
-                    <a
-                      href={`https://testnet.snowtrace.io/tx/${s.tx}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mono text-xs text-[var(--seal)] hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>{s.tx.slice(0, 14)}...{s.tx.slice(-6)}</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Fact Comparison Table */}
-          <div className="bg-[var(--surface)] p-6 rounded-[14px] border border-[var(--rule)] space-y-4">
-            <h2 className="text-lg font-bold">Fact Comparison: Expected vs Reported</h2>
-
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--rule)] text-xs text-[var(--ink-2)]">
-                <tr>
-                  <th className="pb-2">Fact</th>
-                  <th className="pb-2">On-Chain Truth</th>
-                  <th className="pb-2">Agent Reported</th>
-                  <th className="pb-2 text-right">Verdict</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--rule)]">
-                {facts.map((f) => (
-                  <tr key={f.field}>
-                    <td className="py-2.5 font-medium mono text-xs">{f.field}</td>
-                    <td className="py-2.5 mono text-xs">{f.expected}</td>
-                    <td className="py-2.5 mono text-xs">{f.reported}</td>
-                    <td className="py-2.5 text-right">
-                      {f.ok ? (
-                        <span className="inline-flex items-center gap-1 text-[var(--pass)] text-xs font-semibold">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Pass
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[var(--seal)] text-xs font-semibold">
-                          <XCircle className="w-3.5 h-3.5" /> Fail
-                        </span>
+      <div className="mt-12 grid items-start gap-8 lg:grid-cols-12">
+        <div className="space-y-8 lg:col-span-7">
+          {/* Timeline */}
+          <Reveal>
+            <div className="rounded-[28px] border border-[var(--rule)] bg-white p-8">
+              <div className="eyebrow text-[var(--ink-2)]">Lifecycle</div>
+              <ol className="mt-8">
+                {steps.map((s, i) => {
+                  const done = Boolean(s.e);
+                  return (
+                    <li key={s.label} className="relative flex gap-5 pb-9 last:pb-0">
+                      {i < steps.length - 1 && (
+                        <span className={`absolute left-[15px] top-9 h-[calc(100%-28px)] w-0.5 ${done ? "bg-[var(--ink)]" : "bg-[var(--rule)]"}`} />
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <span
+                        className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${
+                          done ? (i === 3 && !passed ? "bg-[var(--brand)] text-white" : "bg-[var(--ink)] text-white") : "border-2 border-[var(--rule)] text-[var(--ink-2)]"
+                        }`}
+                      >
+                        {done ? i === 3 && !passed ? <XIcon className="h-4 w-4" /> : <Check className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="display text-xl font-bold">{s.label}</span>
+                          {s.e?.block_number && <span className="mono text-xs text-[var(--ink-2)]">block {Number(s.e.block_number).toLocaleString("en-US")}</span>}
+                        </div>
+                        <div className="mt-1 text-[var(--ink-2)]">{s.detail}</div>
+                        {s.e?.tx_hash && (
+                          <a
+                            href={`${TX}${s.e.tx_hash}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mono mt-2 inline-flex items-center gap-1.5 text-sm text-[var(--seal)] hover:underline"
+                          >
+                            {short(s.e.tx_hash)} <ArrowUpRight className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </Reveal>
+
+          {/* Fact check */}
+          <Reveal>
+            <div className="overflow-hidden rounded-[28px] border border-[var(--rule)] bg-white">
+              <div className="flex flex-wrap items-end justify-between gap-3 p-8 pb-6">
+                <div>
+                  <div className="eyebrow text-[var(--ink-2)]">Fact check</div>
+                  <h2 className="display mt-3 text-3xl font-bold">What the validator re-read on-chain</h2>
+                </div>
+                {verdict && (
+                  <div className="text-right">
+                    <div className={`display text-5xl font-extrabold ${verdict.final >= task.pass_score ? "" : "text-[var(--seal)]"}`}>
+                      {verdict.final}
+                      <span className="text-2xl text-[var(--ink-2)]">/100</span>
+                    </div>
+                    <div className="mono text-xs text-[var(--ink-2)]">
+                      facts {verdict.factsScore}/60 · report {verdict.rubricScore}/40
+                    </div>
+                  </div>
+                )}
+              </div>
+              {verdict ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead>
+                      <tr className="mono border-y border-[var(--rule)] text-xs uppercase tracking-[0.12em] text-[var(--ink-2)]">
+                        <th className="px-8 py-3 font-medium">Fact</th>
+                        <th className="px-4 py-3 font-medium">On-chain</th>
+                        <th className="px-4 py-3 font-medium">Agent reported</th>
+                        <th className="px-8 py-3 text-right font-medium">Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {verdict.factsChecked.map((f) => (
+                        <tr key={f.field} className={`border-b border-[var(--rule)] last:border-b-0 ${f.ok ? "" : "bg-[#fff3f3]"}`}>
+                          <td className="mono px-8 py-4">{f.field}</td>
+                          <td className="mono break-all px-4 py-4">{fmt(f.expected)}</td>
+                          <td className={`mono break-all px-4 py-4 ${f.ok ? "" : "font-semibold text-[var(--seal)]"}`}>{fmt(f.got)}</td>
+                          <td className="px-8 py-4 text-right">
+                            <span className={`inline-flex items-center gap-1.5 font-medium ${f.ok ? "text-[var(--pass)]" : "text-[var(--seal)]"}`}>
+                              {f.ok ? <Check className="h-4 w-4" /> : <XIcon className="h-4 w-4" />}
+                              {f.ok ? "Match" : "Wrong"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {verdict.rubricReasons?.length > 0 && (
+                    <div className="border-t border-[var(--rule)] px-8 py-5 text-sm text-[var(--ink-2)]">
+                      {verdict.rubricReasons.join(" · ")}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="border-t border-[var(--rule)] px-8 py-6 text-[var(--ink-2)]">The validator hasn&apos;t scored this task yet.</div>
+              )}
+            </div>
+          </Reveal>
+
+          {/* Agent report */}
+          {report?.analysis && (
+            <Reveal>
+              <div className="rounded-[28px] border border-[var(--rule)] bg-white p-8">
+                <div className="eyebrow text-[var(--ink-2)]">The agent&apos;s report</div>
+                <p className="mt-5 text-lg">{report.analysis.summary}</p>
+                <ul className="mt-6 space-y-3">
+                  {report.analysis.risks.map((r, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span
+                        className={`mono h-fit shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium uppercase ${
+                          r.level === "high" ? "bg-[#ffe4e4] text-[var(--seal)]" : r.level === "medium" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        {r.level}
+                      </span>
+                      <span className="text-[var(--ink-2)]">{r.note}</span>
+                    </li>
+                  ))}
+                </ul>
+                {task.result_uri && (
+                  <a href={task.result_uri} target="_blank" rel="noreferrer" className="mono mt-6 inline-flex items-center gap-1.5 text-sm text-[var(--ink-2)] hover:text-[var(--ink)]">
+                    Raw report JSON <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </Reveal>
+          )}
         </div>
 
-        {/* Right: The Receipt (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col items-center">
-          <LiveReceipt />
+        <div className="lg:sticky lg:top-28 lg:col-span-5">
+          <Reveal>
+            <LiveReceipt data={receipt} />
+            <div className="mono mt-6 space-y-1.5 text-center text-xs text-[var(--ink-2)]">
+              <div>
+                Client{" "}
+                <a className="underline" href={`${ADDR}${task.client}`} target="_blank" rel="noreferrer">
+                  {short(task.client)}
+                </a>{" "}
+                · Validator{" "}
+                <a className="underline" href={`${ADDR}${task.validator}`} target="_blank" rel="noreferrer">
+                  {short(task.validator)}
+                </a>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </div>
     </div>
   );
 }
-

@@ -6,11 +6,12 @@ import path from "path";
 // needs a faucet trip. Wallets that already hold the target amount are skipped.
 
 const TARGETS: Record<string, string> = {
-  RELAYER_PRIVATE_KEY: "0.15",
-  WORKER_HONEST_PRIVATE_KEY: "0.15",
-  WORKER_SLOPPY_PRIVATE_KEY: "0.15",
-  VALIDATOR_PRIVATE_KEY: "0.2",
-  CLIENT_PRIVATE_KEY: "0.1",
+  // Sized for a single 0.5 AVAX faucet drip: ~0.25 out, the rest stays for deployment.
+  RELAYER_PRIVATE_KEY: "0.04",
+  WORKER_HONEST_PRIVATE_KEY: "0.05",
+  WORKER_SLOPPY_PRIVATE_KEY: "0.05",
+  VALIDATOR_PRIVATE_KEY: "0.08",
+  CLIENT_PRIVATE_KEY: "0.03",
 };
 
 async function main() {

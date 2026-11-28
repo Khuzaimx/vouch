@@ -182,7 +182,7 @@ export default function ContractsPage() {
 
           <Reveal delay={150}>
             <div className="mt-14 overflow-x-auto rounded-[32px] border border-[var(--rule)] bg-[var(--ground)] p-6 md:p-10">
-              <svg viewBox="0 0 1200 544" className="h-auto w-full min-w-[820px]" role="img" aria-label="Diagram of how the Vouch contracts and agents call each other">
+              <svg viewBox="0 0 1250 544" className="h-auto w-full min-w-[820px]" role="img" aria-label="Diagram of how the Vouch contracts and agents call each other">
                 <defs>
                   <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                     <path d="M0 0 L10 5 L0 10 z" fill="#5d5d68" />
@@ -201,8 +201,8 @@ export default function ContractsPage() {
                   const mx = bend ? (x1 + x2) / 2 + 10 : (x1 + x2) / 2;
                   const my = bend ? (y1 + y2) / 2 + 36 : (y1 + y2) / 2;
                   const vertical = Math.abs(x1 - x2) < 1;
-                  // Labels on vertical arrows sit to the right, except the validator's, which would run off the edge.
-                  const labelLeft = vertical && e.from[0] === "validator";
+                  // Labels on vertical arrows sit to the right of the arrow (the canvas is wide enough for all of them).
+                  const labelLeft = false;
                   return (
                     <g key={i}>
                       <path d={d} fill="none" stroke={e.red ? "#FF3333" : "#9a9aa3"} strokeWidth={e.red ? 2.5 : 1.75} className="flow-line" markerEnd={`url(#${e.red ? "arrow-red" : "arrow"})`} />

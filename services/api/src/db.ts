@@ -1,5 +1,9 @@
 import pg from "pg";
 
+// Event args from viem contain bigints, which JSON.stringify cannot serialize.
+const toJson = (value: unknown) =>
+  JSON.stringify(value, (_key, v) => (typeof v === "bigint" ? v.toString() : v));
+
 export interface TaskRecord {
   task_id: number;
   client: string;
@@ -137,7 +141,7 @@ class Database {
     if (this.isConnected && this.pool) {
       await this.pool.query(
         "INSERT INTO artifacts (hash, json) VALUES ($1, $2) ON CONFLICT (hash) DO NOTHING",
-        [hash, JSON.stringify(json)]
+        [hash, toJson(json)]
       );
     } else {
       this.memArtifacts.set(hash, json);
@@ -225,7 +229,7 @@ class Database {
       await this.pool.query(
         `INSERT INTO task_events (task_id, event_name, block_number, tx_hash, payload)
          VALUES ($1, $2, $3, $4, $5)`,
-        [event.task_id, event.event_name, event.block_number, event.tx_hash, JSON.stringify(event.payload)]
+        [event.task_id, event.event_name, event.block_number, event.tx_hash, toJson(event.payload)]
       );
     } else {
       this.memEvents.push({ ...event, created_at: new Date() });

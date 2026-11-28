@@ -24,6 +24,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { avalancheFuji } from "viem/chains";
 import Anthropic from "@anthropic-ai/sdk";
+import { compatChatJson, compatLlm } from "shared";
 
 const API_BASE = process.env.PUBLIC_API_BASE_URL || "http://localhost:3001";
 const EIP1967_IMPLEMENTATION_SLOT =
@@ -334,6 +335,26 @@ Facts: ${JSON.stringify(facts)}`;
       } catch (err) {
         console.warn(`[Worker:${this.mode}] LLM call error, using deterministic risk engine:`, err);
       }
+    }
+
+    // Gemini or Groq via LLM_API_KEY (see shared/llm.ts).
+    if (!this.anthropic && compatLlm()) {
+      const parsed = await compatChatJson(
+        "You are an expert token risk analyst. Reply with only a JSON object: " +
+          '{"summary": string, "risks": [{"level": "low"|"medium"|"high", "note": string}]}. ' +
+          "Base every claim on the facts given. Call out owner mint or pause powers and proxy upgradeability when present. " +
+          "Keep the summary under 60 words and give 2 to 4 risks.",
+        `On-chain facts for the token: ${JSON.stringify(facts)}`
+      );
+      const risks = Array.isArray(parsed?.risks)
+        ? (parsed!.risks as any[])
+            .filter((r) => r && typeof r.note === "string")
+            .map((r) => ({ level: (["low", "medium", "high"].includes(r.level) ? r.level : "medium") as "low" | "medium" | "high", note: String(r.note) }))
+        : [];
+      if (parsed && typeof parsed.summary === "string" && risks.length) {
+        return { summary: parsed.summary, risks };
+      }
+      console.warn(`[Worker:${this.mode}] LLM analysis unusable, using deterministic risk engine.`);
     }
 
     // Deterministic rule-based risk evaluation

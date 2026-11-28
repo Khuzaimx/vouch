@@ -25,6 +25,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { avalancheFuji } from "viem/chains";
 import Anthropic from "@anthropic-ai/sdk";
+import { compatChatJson, compatLlm } from "shared";
 
 const API_BASE = process.env.PUBLIC_API_BASE_URL || "http://localhost:3001";
 const EIP1967_IMPLEMENTATION_SLOT =
@@ -100,6 +101,35 @@ class ValidatorAgent {
       } catch (err: any) {
         console.warn("[Validator] LLM grading failed, using rule-based rubric:", err?.message ?? err);
       }
+    }
+
+    // Gemini or Groq via LLM_API_KEY (see shared/llm.ts).
+    const compat = !this.anthropic ? compatLlm() : null;
+    if (compat) {
+      const parsed = await compatChatJson(
+        "You grade token risk reports for an escrow validator. Score each criterion from 0 to 8 and reply with only a JSON object: " +
+          '{"ownerPowers":n,"proxyRisk":n,"riskLevelsConsistent":n,"noContradictions":n,"concise":n,"reasons":["..."]}.',
+        [
+          "Rubric:",
+          "- ownerPowers: names the owner's mint/pause powers if the chain shows an owner (full marks if there is no owner and none is claimed).",
+          "- proxyRisk: flags upgradeability if the chain shows an EIP-1967 implementation (full marks if there is none and none is claimed).",
+          "- riskLevelsConsistent: risk levels match the facts.",
+          "- noContradictions: no claim contradicts the chain facts below.",
+          "- concise: short and specific.",
+          "",
+          `Chain facts: ${JSON.stringify(chain)}`,
+          `Fact check results: ${JSON.stringify(factsChecked)}`,
+          `Report analysis: ${JSON.stringify(analysis)}`,
+        ].join("\n"),
+        800
+      );
+      if (parsed) {
+        const keys = ["ownerPowers", "proxyRisk", "riskLevelsConsistent", "noContradictions", "concise"];
+        const score = keys.reduce((sum, k) => sum + Math.max(0, Math.min(8, Math.round(Number((parsed as any)[k]) || 0))), 0);
+        const llmReasons = Array.isArray(parsed.reasons) ? (parsed.reasons as unknown[]).map(String).slice(0, 6) : [];
+        return { score, reasons: [`Graded by ${compat.provider} ${compat.model}`, ...llmReasons] };
+      }
+      console.warn("[Validator] LLM grading unusable, using rule-based rubric.");
     }
 
     const reasons: string[] = ["Graded by rule-based rubric"];
@@ -367,7 +397,7 @@ class ValidatorAgent {
       final,
       capped,
       rubricReasons,
-      model: this.anthropic ? process.env.LLM_MODEL || "claude-sonnet-5-5" : "rule-based-rubric-v1",
+      model: this.anthropic ? process.env.LLM_MODEL || "claude-sonnet-5-5" : compatLlm() ? `${compatLlm()!.provider}/${compatLlm()!.model}` : "rule-based-rubric-v1",
       checkedAtBlock: Number(checkBlock)
     };
 

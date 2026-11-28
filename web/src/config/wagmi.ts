@@ -1,11 +1,4 @@
 import { getDefaultConfig } from "@rainbow-me/rainbowkit";
-import {
-  injectedWallet,
-  metaMaskWallet,
-  rainbowWallet,
-  coinbaseWallet,
-  walletConnectWallet,
-} from "@rainbow-me/rainbowkit/wallets";
 import { avalancheFuji } from "viem/chains";
 import { http, fallback } from "viem";
 
@@ -20,18 +13,9 @@ export const config = getDefaultConfig({
   appName: "Vouch",
   projectId: process.env.NEXT_PUBLIC_WC_PROJECT_ID || "3a8170812b534d0ff9d794f168fa7d63",
   chains: [avalancheFuji],
-  wallets: [
-    {
-      groupName: "Popular",
-      wallets: [
-        injectedWallet,
-        metaMaskWallet,
-        coinbaseWallet,
-        rainbowWallet,
-        walletConnectWallet,
-      ],
-    },
-  ],
+  // Default wallet list (MetaMask, Coinbase, Rainbow, WalletConnect) plus any installed browser wallet,
+  // which RainbowKit detects on its own. Importing "@rainbow-me/rainbowkit/wallets" pulls in connectors
+  // (porto, gemini) that this wagmi version doesn't export, and breaks the build.
   transports: {
     [avalancheFuji.id]: fujiTransport,
   },

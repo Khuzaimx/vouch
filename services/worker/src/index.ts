@@ -114,6 +114,19 @@ class WorkerAgent {
   }
 
   private async handleTask(taskId: number, args: any, deployment: any): Promise<void> {
+    // On restart the worker replays old TaskFunded events; only Funded tasks still need work.
+    try {
+      const task: any = await this.publicClient.readContract({
+        address: deployment.taskEscrow as Address,
+        abi: TaskEscrowAbi,
+        functionName: "getTask",
+        args: [BigInt(taskId)]
+      });
+      if (Number(task.status) !== 1) return;
+    } catch (err: any) {
+      console.warn(`[Worker:${this.mode}] Could not read task ${taskId} status, skipping:`, err?.message ?? err);
+      return;
+    }
     console.log(`[Worker:${this.mode}] Handling task ${taskId}...`);
     const { specURI, specHash, validator } = args;
 

@@ -1,0 +1,8 @@
+# Site block appended to the shared Caddyfile on the EC2 host.
+vouch.awssbggiki.app {
+	encode zstd gzip
+	handle_path /api/* {
+		reverse_proxy vouch-api:3001
+	}
+	reverse_proxy vouch-web:3000
+}

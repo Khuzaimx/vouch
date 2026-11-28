@@ -1,0 +1,73 @@
+# Vouch on the shared EC2 host, behind the existing 1apply Caddy.
+# Lives in /opt/vouch with .env (copy of services/.env plus DATABASE_URL / PUBLIC_API_BASE_URL / POSTGRES_PASSWORD).
+#   cd /opt/vouch/repo && docker compose -f deploy/docker-compose.aws.yml --env-file ../.env up -d --build
+name: vouch
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-service: &service
+  image: vouch-services:latest
+  env_file: ../../.env
+  restart: unless-stopped
+  logging: *logging
+  networks: [edge]
+
+services:
+  vouch-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vouch
+      POSTGRES_DB: vouch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing}
+    volumes:
+      - vouch_db:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+
+  vouch-api:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: services/Dockerfile
+    depends_on: [vouch-db]
+    working_dir: /app/services/api
+    command: ["node", "dist/index.js"]
+    expose: ["3001"]
+
+  vouch-worker:
+    <<: *service
+    depends_on: [vouch-api]
+    working_dir: /app/services/worker
+    command: ["node", "dist/index.js"]
+
+  vouch-validator:
+    <<: *service
+    depends_on: [vouch-api]
+    working_dir: /app/services/validator
+    command: ["node", "dist/index.js"]
+
+  vouch-web:
+    image: vouch-web:latest
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_BASE_URL:?PUBLIC_API_BASE_URL missing}
+    expose: ["3000"]
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+
+volumes:
+  vouch_db:
+
+networks:
+  # The 1apply stack's network, so its Caddy can reach vouch-web and vouch-api by name.
+  edge:
+    external: true
+    name: 1apply_default

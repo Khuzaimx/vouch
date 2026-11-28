@@ -57,7 +57,8 @@ class Database {
       try {
         this.pool = new pg.Pool({
           connectionString: dbUrl,
-          ssl: dbUrl.includes("localhost") ? false : { rejectUnauthorized: false }
+          // Local and in-network Postgres (sslmode=disable) has no TLS; hosted Postgres needs it.
+          ssl: dbUrl.includes("localhost") || dbUrl.includes("sslmode=disable") ? false : { rejectUnauthorized: false }
         });
       } catch (err) {
         console.warn("[DB] Pool creation failed, using in-memory store:", err);
@@ -294,7 +295,7 @@ class Database {
 
     const agents = await this.getAgents();
     const scores = agents.map((a) => a.verified_score).filter((s) => s > 0);
-    const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 85;
+    const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
 
     return {
       tasksSettled: settled.length,

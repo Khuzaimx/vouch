@@ -460,9 +460,9 @@ const res = await fetch("${API_BASE_URL}/tasks/x402", {
           <div className="mt-16 grid gap-px overflow-hidden rounded-[28px] border border-[var(--rule)] bg-[var(--rule)] md:grid-cols-2 lg:grid-cols-4">
             {PILLARS.map((p, i) => (
               <Reveal key={p.title} delay={i * 90} className="h-full">
-                <div className="group relative flex h-full min-h-[320px] flex-col bg-white p-8 transition-colors duration-500 hover:bg-[var(--night)] hover:text-white">
+                <div className="group relative flex h-full min-h-[220px] flex-col bg-white p-8 md:min-h-[320px] transition-colors duration-500 hover:bg-[var(--night)] hover:text-white">
                   <div className="mono text-sm text-[var(--ink-2)] transition-colors group-hover:text-white/50">0{i + 1}</div>
-                  <div className="mt-20">
+                  <div className="mt-8 md:mt-20">
                     <div className="mb-6 h-3 w-3 rotate-45 bg-[var(--brand)] transition-transform duration-700 group-hover:rotate-[225deg] group-hover:scale-150" />
                     <h3 className="display text-2xl font-bold">{p.title}</h3>
                     <p className="mt-3 text-[15px] text-[var(--ink-2)] transition-colors group-hover:text-white/65">{p.body}</p>

@@ -156,6 +156,22 @@ class Database {
     return this.memArtifacts.get(hash) || null;
   }
 
+  /** The validator's verdict document for a validation request, if it has been stored. */
+  async getVerdictByRequestHash(requestHash: string): Promise<any | null> {
+    const wanted = requestHash.toLowerCase();
+    if (this.isConnected && this.pool) {
+      const res = await this.pool.query(
+        "SELECT json FROM artifacts WHERE json->>'type' = 'vouch.verdict.v1' AND lower(json->>'requestHash') = $1 ORDER BY created_at DESC LIMIT 1",
+        [wanted]
+      );
+      return res.rows[0]?.json || null;
+    }
+    for (const doc of this.memArtifacts.values()) {
+      if (doc?.type === "vouch.verdict.v1" && String(doc.requestHash).toLowerCase() === wanted) return doc;
+    }
+    return null;
+  }
+
   async upsertTask(task: TaskRecord): Promise<void> {
     if (this.isConnected && this.pool) {
       await this.pool.query(

@@ -39,7 +39,8 @@ tasksRouter.get("/:id", async (req: Request, res: Response) => {
       return;
     }
     const events = await db.getTaskEvents(taskId);
-    res.json({ ...task, events });
+    const verdict = task.request_hash ? await db.getVerdictByRequestHash(String(task.request_hash)) : null;
+    res.json({ ...task, events, verdict });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

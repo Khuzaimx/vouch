@@ -658,5 +658,61 @@ describe("TaskEscrow & VouchValidationRegistry", function () {
       expect(await escrow.totalLocked()).to.equal(3_000_000n);
     });
   });
+  describe("11. reentrancy", function () {
+    let rEscrow: TaskEscrow;
+    let rToken: any;
+
+    beforeEach(async function () {
+      const ReentrantTokenFactory = await ethers.getContractFactory("ReentrantToken");
+      rToken = await ReentrantTokenFactory.deploy();
+      await rToken.waitForDeployment();
+
+      const TaskEscrowFactory = await ethers.getContractFactory("TaskEscrow");
+      rEscrow = (await TaskEscrowFactory.deploy(
+        await rToken.getAddress(),
+        await identity.getAddress(),
+        await reputation.getAddress(),
+        await validationRegistry.getAddress(),
+        validationGrace,
+        owner.address,
+        relayer.address
+      )) as TaskEscrow;
+      await rEscrow.waitForDeployment();
+
+      await rToken.mint(client.address, 100_000_000n);
+      await rToken.connect(client).approve(await rEscrow.getAddress(), ethers.MaxUint256);
+    });
+
+    it("A malicious token cannot re-enter createTask", async function () {
+      const deadline = BigInt((await time.latest()) + 1800);
+      const reenter = rEscrow.interface.encodeFunctionData("createTask", [
+        agentId, validator.address, defaultAmount, deadline, passScore, specURI, specHash,
+      ]);
+      await rToken.arm(await rEscrow.getAddress(), reenter);
+
+      await expect(
+        rEscrow.connect(client).createTask(agentId, validator.address, defaultAmount, deadline, passScore, specURI, specHash)
+      ).to.be.revertedWithCustomError(rEscrow, "ReentrancyGuardReentrantCall");
+      expect(await rEscrow.totalLocked()).to.equal(0n);
+    });
+
+    it("A malicious token cannot re-enter settle", async function () {
+      const deadline = BigInt((await time.latest()) + 1800);
+      await rEscrow.connect(client).createTask(agentId, validator.address, defaultAmount, deadline, passScore, specURI, specHash);
+      await validationRegistry.connect(worker).validationRequest(validator.address, agentId, specURI, requestHash);
+      await rEscrow.connect(worker).submitWork(1n, resultURI, requestHash);
+      await validationRegistry.connect(validator).validationResponse(requestHash, 90, "ipfs://verdict", responseHash, "vouch-v1");
+
+      await rToken.arm(await rEscrow.getAddress(), rEscrow.interface.encodeFunctionData("settle", [1n]));
+
+      await expect(rEscrow.connect(other).settle(1n)).to.be.revertedWithCustomError(
+        rEscrow,
+        "ReentrancyGuardReentrantCall"
+      );
+      // Nothing moved: the task is still Submitted and the escrow still holds the funds.
+      expect((await rEscrow.getTask(1n)).status).to.equal(2n);
+      expect(await rToken.balanceOf(await rEscrow.getAddress())).to.equal(defaultAmount);
+    });
+  });
 });
 

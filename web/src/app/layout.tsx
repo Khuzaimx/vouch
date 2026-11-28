@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import Link from "next/link";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { VouchMark } from "@/components/VouchMark";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -44,8 +45,12 @@ export default function RootLayout({
           <header className="border-b border-[var(--rule)] bg-[var(--surface)] sticky top-0 z-50">
             <div className="max-w-[1180px] mx-auto px-4 h-16 flex items-center justify-between">
               <div className="flex items-center gap-8">
-                <Link href="/" className="font-bold text-2xl tracking-tight text-[var(--ink)] hover:opacity-90">
-                  Vouch
+                <Link
+                  href="/"
+                  className="flex items-center gap-2.5 font-bold text-2xl tracking-tight text-[var(--ink)] hover:opacity-90"
+                >
+                  <VouchMark className="h-8 w-8" />
+                  <span>vouch</span>
                 </Link>
                 <nav className="hidden md:flex items-center gap-6 text-sm text-[var(--ink-2)]">
                   <Link href="/#how-it-works" className="hover:text-[var(--ink)] transition-colors">

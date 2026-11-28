@@ -1,0 +1,32 @@
+{
+  "name": "vouch",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.23.0",
+  "type": "module",
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "viem": "^2.58.8"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nomicfoundation/edr-linux-x64-gnu",
+      "keccak",
+      "secp256k1"
+    ]
+  }
+}

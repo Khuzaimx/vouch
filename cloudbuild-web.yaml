@@ -1,0 +1,8 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/vouch-repo/vouch-web:latest', '-f', 'web/Dockerfile', '.']
+images:
+  - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/vouch-repo/vouch-web:latest'
+substitutions:
+  _LOCATION: 'us-central1'
+

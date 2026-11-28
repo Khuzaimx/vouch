@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+contracts/cache
+contracts/artifacts
+contracts/typechain-types
+contracts/coverage
+contracts/coverage.json
+reference
+*.log
+.env
+.env.local

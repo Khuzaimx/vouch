@@ -1,0 +1,7 @@
+{
+  "deployer": "0x19a500E552226f25DEC73Aa95C2418D17c115bfc",
+  "relayer": "0x78FC0095Edde2C55103865D2bFAa2Ef3DCd1c6f3",
+  "worker_honest": "0xF8E782c68C82F847eF4bd9e5429f6d43FB3eDa2f",
+  "worker_sloppy": "0x614c0962A765ceCbB7F4626aaa2Ed69f99ced644",
+  "validator": "0x446b2208A1e4164a8701a6ceA99b2a6B8aB50Aae"
+}

@@ -87,7 +87,7 @@ class WorkerAgent {
       address: deployment.taskEscrow as Address,
       fromBlock: this.lastCheckedBlock,
       toBlock: latestBlock,
-      chunkSize: 2000n
+      chunkSize: 100n
     });
 
     for (const log of logs) {

@@ -160,7 +160,7 @@ class ValidatorAgent {
       address: deployment.validationRegistry as Address,
       fromBlock: this.lastCheckedBlock,
       toBlock: latestBlock,
-      chunkSize: 2000n
+      chunkSize: 100n
     });
 
     for (const log of logs) {

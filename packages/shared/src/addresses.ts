@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FUJI_DEPLOYMENT } from "./deployment.generated.js";
 
 export const AddressesSchema = z.object({
   chainId: z.number(),
@@ -26,37 +27,19 @@ export const AddressesSchema = z.object({
 
 export type DeploymentAddresses = z.infer<typeof AddressesSchema>;
 
-export const DEFAULT_FUJI_DEPLOYMENT: DeploymentAddresses = {
-  chainId: 43113,
-  usdc: "0x5425890298aed601595a70AB815c96711a31Bc65",
-  identityRegistry: "0x8004A818BFB912233c491871b3d84c89A494BD9e",
-  reputationRegistry: "0x8004B663056A597Dffe9eCcC1965A193B7388713",
-  validationRegistry: "0x535Fe3b43eb75355a297bB3251cce69450c53A90",
-  taskEscrow: "0x69680325Dff05809D3E1C53fFE3A9f697486eFf1",
-  demoRugToken: "0xE067aA7E00438b9C5877E90a9918a38F389476C5",
-  deployBlock: 61751824,
-  agents: {
-    honest: {
-      agentId: 0,
-      wallet: "0xF8E782c68C82F847eF4bd9e5429f6d43FB3eDa2f"
-    },
-    sloppy: {
-      agentId: 1,
-      wallet: "0x614c0962A765ceCbB7F4626aaa2Ed69f99ced644"
-    }
-  },
-  validator: "0x446b2208A1e4164a8701a6ceA99b2a6B8aB50Aae",
-  relayer: "0x78FC0095Edde2C55103865D2bFAa2Ef3DCd1c6f3",
-  deployer: "0x19a500E552226f25DEC73Aa95C2418D17c115bfc"
-};
+// Real Fuji deployment, generated from deployments/fuji.json (see scripts/sync-deployment.mjs).
+export const DEFAULT_FUJI_DEPLOYMENT: DeploymentAddresses = FUJI_DEPLOYMENT;
 
 export function loadDeploymentAddresses(customPath?: string): DeploymentAddresses {
   if (typeof window !== "undefined") {
     return DEFAULT_FUJI_DEPLOYMENT;
   }
   try {
-    const fs = require("fs");
-    const path = require("path");
+    // This package is an ES module, so `require` is undefined; getBuiltinModule works in Node 22+.
+    const getBuiltin = (globalThis as any).process?.getBuiltinModule;
+    if (!getBuiltin) return DEFAULT_FUJI_DEPLOYMENT;
+    const fs = getBuiltin("fs");
+    const path = getBuiltin("path");
     const filePath = customPath || path.resolve(process.cwd(), "deployments/fuji.json");
     if (fs.existsSync(filePath)) {
       const raw = JSON.parse(fs.readFileSync(filePath, "utf8"));

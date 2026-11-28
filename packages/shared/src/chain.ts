@@ -27,10 +27,10 @@ export interface ChunkedGetLogsOptions {
 }
 
 /**
- * Reads logs in chunks (default 2000 blocks) to respect public RPC limits.
+ * Reads logs in chunks (default 100 blocks: the public Fuji RPC rejects larger ranges).
  */
 export async function getChunkedLogs(options: ChunkedGetLogsOptions): Promise<Log[]> {
-  const { client, address, fromBlock, toBlock, chunkSize = 2000n } = options;
+  const { client, address, fromBlock, toBlock, chunkSize = 100n } = options;
   const allLogs: Log[] = [];
 
   for (let current = fromBlock; current <= toBlock; current += chunkSize) {

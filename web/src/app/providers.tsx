@@ -3,7 +3,7 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
-import { RainbowKitProvider, lightTheme, darkTheme } from "@rainbow-me/rainbowkit";
+import { RainbowKitProvider, lightTheme } from "@rainbow-me/rainbowkit";
 import { config } from "../config/wagmi";
 import "@rainbow-me/rainbowkit/styles.css";
 
@@ -14,18 +14,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider
-          theme={{
-            lightMode: lightTheme({
-              accentColor: "#B4232F",
-              accentColorForeground: "#FFFFFF",
-              borderRadius: "medium",
-            }),
-            darkMode: darkTheme({
-              accentColor: "#E0525C",
-              accentColorForeground: "#FFFFFF",
-              borderRadius: "medium",
-            }),
-          }}
+          // Charcoal wallet button so it never competes with the red "Post a task" call to action.
+          theme={lightTheme({
+            accentColor: "#26262E",
+            accentColorForeground: "#FFFFFF",
+            borderRadius: "large",
+            fontStack: "system",
+          })}
         >
           {children}
         </RainbowKitProvider>

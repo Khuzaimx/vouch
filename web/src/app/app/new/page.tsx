@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
-import { parseUnits, type Address, type Hex } from "viem";
+import { decodeEventLog, parseUnits, type Address, type Hex } from "viem";
 import { TaskEscrowAbi, IERC20Abi, hashCanonicalJson, DEFAULT_FUJI_DEPLOYMENT, type TaskSpec } from "shared";
 import { ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/config/api";
@@ -91,14 +91,22 @@ export default function NewTaskPage() {
         ]
       });
 
+      // Read the new task's id from the TaskFunded event, then open its live receipt.
+      let newTaskId: string | null = null;
       if (publicClient) {
-        await publicClient.waitForTransactionReceipt({ hash: createTx });
+        const receipt = await publicClient.waitForTransactionReceipt({ hash: createTx });
+        for (const log of receipt.logs) {
+          try {
+            const ev = decodeEventLog({ abi: TaskEscrowAbi, data: log.data, topics: log.topics }) as any;
+            if (ev.eventName === "TaskFunded") newTaskId = String(ev.args.taskId);
+          } catch {
+            // not a TaskEscrow event
+          }
+        }
       }
 
-      setStepState("Task posted! Redirecting to receipt...");
-      setTimeout(() => {
-        router.push("/tasks/41");
-      }, 1500);
+      setStepState(newTaskId ? `Task #${newTaskId} posted. Opening its live receipt...` : "Task posted.");
+      if (newTaskId) setTimeout(() => router.push(`/tasks/${newTaskId}`), 1200);
     } catch (err: any) {
       console.error(err);
       if (err.message?.includes("transfer amount exceeds balance")) {
@@ -294,11 +302,11 @@ export default function NewTaskPage() {
 
           <button
             type="button"
-            disabled={isPending}
-            onClick={handlePayWithX402}
-            className="flex-1 bg-[var(--surface)] border border-[var(--rule)] hover:border-[var(--ink-2)] disabled:opacity-50 text-[var(--ink)] font-medium py-3 rounded-[10px] text-sm transition-all"
+            disabled
+            title="x402 payments are a prototype and not enabled yet"
+            className="flex-1 cursor-not-allowed bg-[var(--surface)] border border-dashed border-[var(--rule)] text-[var(--ink-2)] font-medium py-3 rounded-[10px] text-sm"
           >
-            Pay with x402
+            Pay with x402 · coming soon
           </button>
         </div>
       </div>

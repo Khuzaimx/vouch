@@ -29,7 +29,8 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   // Dark while it sits on the landing hero, frosted white everywhere else.
-  const dark = pathname === "/" && !scrolled && !open;
+  const darkHero = pathname === "/" || pathname === "/contracts" || pathname === "/app/new";
+  const dark = darkHero && !scrolled && !open;
 
   return (
     <header

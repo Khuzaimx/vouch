@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { FUJI_DEPLOYMENT } from "./deployment.generated.js";
 
+/** Full deployment record, including deploy and agent-registration transaction hashes. */
+export { FUJI_DEPLOYMENT };
+
 export const AddressesSchema = z.object({
   chainId: z.number(),
   usdc: z.string().regex(/^0x[a-fA-F0-9]{40}$/),

@@ -4,3 +4,4 @@ export * from "./hash.js";
 export * from "./chain.js";
 export * from "./abis.js";
 
+export * from "./llm.js";

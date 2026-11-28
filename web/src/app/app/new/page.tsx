@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useConnection, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
+import { injected, useConnect, useConnection, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { decodeEventLog, formatUnits, isAddress, parseUnits, type Address } from "viem";
 import { TaskEscrowAbi, IERC20Abi, hashCanonicalJson, DEFAULT_FUJI_DEPLOYMENT as D, type TaskSpec } from "shared";
@@ -32,6 +32,9 @@ export default function NewTaskPage() {
   const publicClient = usePublicClient({ chainId: FUJI });
   const { writeContractAsync } = useWriteContract();
   const switchChain = useSwitchChain();
+  // Talks to the MetaMask extension directly (window.ethereum), skipping the MetaMask SDK path,
+  // which can leave the request stuck on "Opening MetaMask…" with newer MetaMask builds.
+  const directConnect = useConnect();
   const { rows } = useVouchBoard();
 
   const [agentId, setAgentId] = useState<number>(D.agents.honest.agentId);
@@ -330,9 +333,39 @@ export default function NewTaskPage() {
                   {/* Wallet state */}
                   <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm">
                     {!isConnected ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-white/70">Connect a wallet on Avalanche Fuji</span>
-                        <ConnectButton showBalance={false} chainStatus="none" />
+                      <div className="space-y-3">
+                        <span className="block text-white/70">Connect a wallet on Avalanche Fuji</span>
+                        <button
+                          type="button"
+                          disabled={directConnect.isPending}
+                          onClick={() => {
+                            setErrorMessage(null);
+                            directConnect.mutate(
+                              { connector: injected({ target: "metaMask" }), chainId: FUJI },
+                              {
+                                onError: (e) =>
+                                  setErrorMessage(
+                                    /not found|provider/i.test(e.message)
+                                      ? "No browser wallet found. Install MetaMask, then refresh this page."
+                                      : (e as { shortMessage?: string }).shortMessage || e.message
+                                  ),
+                              }
+                            );
+                          }}
+                          className="btn btn-white h-11 w-full text-sm disabled:opacity-60"
+                        >
+                          {directConnect.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" /> Check MetaMask to approve…
+                            </>
+                          ) : (
+                            "Connect MetaMask (browser)"
+                          )}
+                        </button>
+                        <div className="flex items-center justify-between gap-3 text-xs text-white/45">
+                          <span>Other wallets</span>
+                          <ConnectButton showBalance={false} chainStatus="none" />
+                        </div>
                       </div>
                     ) : wrongChain ? (
                       <div className="flex flex-wrap items-center justify-between gap-3">

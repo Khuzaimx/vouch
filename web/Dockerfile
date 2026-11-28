@@ -22,6 +22,8 @@ RUN pnpm --filter shared build
 
 WORKDIR /app/web
 ENV NEXT_TELEMETRY_DISABLED=1
+# The 2 GB build host runs out of the default Node heap during next build; swap covers the rest.
+ENV NODE_OPTIONS=--max-old-space-size=1800
 RUN pnpm build
 
 FROM node:22-slim AS runner

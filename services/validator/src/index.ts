@@ -194,6 +194,20 @@ class ValidatorAgent {
     agentId: number,
     deployment: any
   ): Promise<void> {
+    // On restart the validator replays old requests; skip any that already have a response.
+    try {
+      const status: any = await this.publicClient.readContract({
+        address: deployment.validationRegistry as Address,
+        abi: VouchValidationRegistryAbi,
+        functionName: "getValidationStatus",
+        args: [requestHash]
+      });
+      const responseHash = Array.isArray(status) ? status[3] : status?.responseHash;
+      if (responseHash && BigInt(responseHash) !== 0n) return;
+    } catch (err: any) {
+      console.warn(`[Validator] Could not read status for ${requestHash}, skipping:`, err?.message ?? err);
+      return;
+    }
     console.log(`[Validator] Validating requestHash ${requestHash}...`);
 
     // 1. Fetch ValidationRequestDoc

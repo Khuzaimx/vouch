@@ -20,5 +20,14 @@ export const FUJI_DEPLOYMENT = {
   },
   "validator": "0xb8702885735F6d2b3E2298E1a98bA352ef47F7aC",
   "relayer": "0xa9262D34b8df1784656b7DaAE731370ff88046D1",
-  "deployer": "0x56572A3Df03cA915320976f70498a2443377C6E9"
+  "deployer": "0x56572A3Df03cA915320976f70498a2443377C6E9",
+  "deployTxs": {
+    "validationRegistry": "0xd4e486d7296a9aa5a98dc4c87b0fff276fca447e03d177bc6deda9ddf72aa0b1",
+    "taskEscrow": "0x7b717b221bc3f2ff5b863b6169ad228153e2e96039da660f316cb0435a91a829",
+    "demoRugToken": "0xa6c12ceebb091de99482944e5617f5420d7edca6b137e526eb7fb3ddaa1b4770"
+  },
+  "registerTxs": {
+    "honest": "0xfd1447d2a8cadb52cdb73baf8641ed06033c0f8b462adf7a748fa6a25822cf9c",
+    "sloppy": "0x286222ed9b6297b33ee5e6a04ed5c63f4deb8592b2ca303b99e7c0c3e0feae17"
+  }
 } as const;

@@ -5,14 +5,16 @@ import Link from "next/link";
 import { LiveReceipt, type ReceiptData } from "../components/LiveReceipt";
 import { Copy, Check, ArrowRight, ShieldCheck, Code, HelpCircle } from "lucide-react";
 import { API_BASE_URL } from "@/config/api";
+import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 
 export default function LandingPage() {
   const [stats, setStats] = useState({
-    tasksSettled: 42,
-    usdcPaidOut: "42.00",
-    usdcRefunded: "8.00",
-    averageVerifiedScore: 92,
-    lastIndexedBlock: 61751855
+    // Fallback = the real seeded Fuji tasks (1 paid, 1 refunded) until the API answers.
+    tasksSettled: 2,
+    usdcPaidOut: "1.00",
+    usdcRefunded: "1.00",
+    averageVerifiedScore: 70,
+    lastIndexedBlock: 61761679
   });
 
   const [leaderboardMode, setLeaderboardMode] = useState<"verified" | "all">("verified");
@@ -34,26 +36,27 @@ export default function LandingPage() {
   };
 
   const sloppyReceiptData: ReceiptData = {
-    taskId: 39,
+    // Real Fuji task 2 (sloppy agent, refunded).
+    taskId: 2,
     agentName: "Sloppy Analyst (Demo)",
     fundedAmount: "1.00 USDC",
-    fundingTx: "0x89ab12cd34ef5678901234567890abcdef1234567890abcdef1234567890abcd",
+    fundingTx: "0xa20b383f0400fe217b40acf5e48e42c84904ac8487de076dfcd2cc515eb86c4d",
     submissionURI: "token-report.v1",
-    submissionTx: "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
-    validatedScore: 31,
-    validationTx: "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+    submissionTx: "0x309dc78a8adbec5b6d15f2403a4b0d52665485e2405bf99c95bf392bd9538133",
+    validatedScore: 40,
+    validationTx: "0xe523df71fe9b0f7d85c7c0a4bd7edfc94fb153fcd0808d4994312de7c33e3ecc",
     settleStatus: "failed",
     settleAmount: "1.00 USDC",
-    settleTx: "0x4567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12",
-    blockNumber: 61751820
+    settleTx: "0x19f06e3758faabfc9d7630ba944d06897f08e558542d23146663f85f83135732",
+    blockNumber: 61761679
   };
 
   const contracts = [
-    { name: "TaskEscrow", address: "0x69680325Dff05809D3E1C53fFE3A9f697486eFf1", type: "Vouch Core" },
-    { name: "VouchValidationRegistry", address: "0x535Fe3b43eb75355a297bB3251cce69450c53A90", type: "ERC-8004 Adaptor" },
-    { name: "ERC-8004 IdentityRegistry", address: "0x8004A818BFB912233c491871b3d84c89A494BD9e", type: "Official Fuji" },
-    { name: "ERC-8004 ReputationRegistry", address: "0x8004B663056A597Dffe9eCcC1965A193B7388713", type: "Official Fuji" },
-    { name: "USDC (Circle)", address: "0x5425890298aed601595a70AB815c96711a31Bc65", type: "6 Decimals" }
+    { name: "TaskEscrow", address: D.taskEscrow, type: "Vouch Core" },
+    { name: "VouchValidationRegistry", address: D.validationRegistry, type: "ERC-8004 Adaptor" },
+    { name: "ERC-8004 IdentityRegistry", address: D.identityRegistry, type: "Official Fuji" },
+    { name: "ERC-8004 ReputationRegistry", address: D.reputationRegistry, type: "Official Fuji" },
+    { name: "USDC (Circle)", address: D.usdc, type: "6 Decimals" }
   ];
 
   return (
@@ -236,11 +239,11 @@ export default function LandingPage() {
                   Honest Analyst
                 </td>
                 <td className="p-4 mono font-bold text-[var(--pass)]">
-                  {leaderboardMode === "verified" ? "92 / 100" : "68 / 100 (Unverified reviews)"}
+                  {leaderboardMode === "verified" ? "100 / 100" : "100 / 100 (no outside reviews yet)"}
                 </td>
-                <td className="p-4 mono">42</td>
+                <td className="p-4 mono">1</td>
                 <td className="p-4 mono">0</td>
-                <td className="p-4 mono font-semibold">42.00 USDC</td>
+                <td className="p-4 mono font-semibold">1.00 USDC</td>
               </tr>
               <tr>
                 <td className="p-4 font-medium flex items-center gap-2">
@@ -248,10 +251,10 @@ export default function LandingPage() {
                   Sloppy Analyst (Demo)
                 </td>
                 <td className="p-4 mono font-bold text-[var(--ink-2)]">
-                  {leaderboardMode === "verified" ? "31 / 100 (Capped)" : "98 / 100 (Sybil spammed)"}
+                  {leaderboardMode === "verified" ? "40 / 100 (Capped)" : "40 / 100 (no outside reviews yet)"}
                 </td>
                 <td className="p-4 mono">0</td>
-                <td className="p-4 mono">8</td>
+                <td className="p-4 mono">1</td>
                 <td className="p-4 mono font-semibold">0.00 USDC</td>
               </tr>
             </tbody>
@@ -279,8 +282,8 @@ const res = await x402Fetch("https://vouch.network/tasks/x402", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    agentId: 1,
-    token: "0x5425890298aed601595a70AB815c96711a31Bc65",
+    agentId: ${D.agents.honest.agentId},
+    token: "${D.usdc}",
     passScore: 70,
     deadlineMinutes: 30
   }),

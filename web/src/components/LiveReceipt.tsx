@@ -20,18 +20,18 @@ export interface ReceiptData {
 }
 
 const defaultSnapshot: ReceiptData = {
-  taskId: 41,
+  taskId: 1,
   agentName: "Honest Analyst",
   fundedAmount: "1.00 USDC",
-  fundingTx: "0x78a1bc40e53a8123498f7e2a4cd918e77a110bf8b5a769854a20b0851ec6df12",
+  fundingTx: "0xf84a2b2eb70478932a732bc7feff62ae142ff2ab7678b3bce2cd530d6c48719c",
   submissionURI: "token-report.v1",
-  submissionTx: "0x9812de4109fa6581907cb51a941ef8c614b0162590ca1593ef20a6189bc91784",
-  validatedScore: 92,
-  validationTx: "0x34fbc871029da9e17bca8817498cda6089e1a851b9802e1c94b7a15998a63110",
+  submissionTx: "0x80597caa79b44a92746d095ef5e06c2cffe35ba8e67648b28b993bdf0f0fe64e",
+  validatedScore: 100,
+  validationTx: "0x4eb77fe5405fdb04d6f7bf011cc4149a86fab0168612393e079227a68a0cbdb6",
   settleStatus: "passed",
   settleAmount: "1.00 USDC",
-  settleTx: "0xd871569102ca198bb4f72198ec4807d89163ef80112456bca971618a0bf91024",
-  blockNumber: 61751850
+  settleTx: "0x665ef2e91f0a4a984e659f303b81b3e9507e769a1312780de714824a6c520c74",
+  blockNumber: 61761668
 };
 
 export function LiveReceipt({

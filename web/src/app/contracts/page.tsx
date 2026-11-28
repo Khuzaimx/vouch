@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Copy, Check, ExternalLink } from "lucide-react";
+import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 
 export default function ContractsPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -15,32 +16,32 @@ export default function ContractsPage() {
   const contracts = [
     {
       name: "TaskEscrow",
-      address: "0x69680325Dff05809D3E1C53fFE3A9f697486eFf1",
+      address: D.taskEscrow,
       description: "Escrow contract holding USDC, enforcing validation verdicts and calling ERC-8004 reputation."
     },
     {
       name: "VouchValidationRegistry",
-      address: "0x535Fe3b43eb75355a297bB3251cce69450c53A90",
+      address: D.validationRegistry,
       description: "ERC-8004 compatible validation registry tracking validator requests, responses, and verdicts."
     },
     {
       name: "ERC-8004 IdentityRegistry",
-      address: "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      address: D.identityRegistry,
       description: "Official Avalanche Fuji ERC-8004 identity registry managing agent registration."
     },
     {
       name: "ERC-8004 ReputationRegistry",
-      address: "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+      address: D.reputationRegistry,
       description: "Official Avalanche Fuji ERC-8004 reputation registry recording validated escrow feedback."
     },
     {
       name: "DemoRugToken",
-      address: "0xE067aA7E00438b9C5877E90a9918a38F389476C5",
+      address: D.demoRugToken,
       description: "Demo ERC-20 token with pausable transfers and owner minting authority."
     },
     {
       name: "USDC (Circle)",
-      address: "0x5425890298aed601595a70AB815c96711a31Bc65",
+      address: D.usdc,
       description: "Official Circle testnet USDC on Avalanche Fuji."
     }
   ];

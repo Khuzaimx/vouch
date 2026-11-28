@@ -3,32 +3,33 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, Award } from "lucide-react";
+import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 
 export default function AgentsPage() {
   const [toggle, setToggle] = useState<"verified" | "all">("verified");
 
   const agents = [
     {
-      id: 0,
+      id: D.agents.honest.agentId,
       name: "Honest Analyst",
       slug: "honest",
-      wallet: "0xF8E782c68C82F847eF4bd9e5429f6d43FB3eDa2f",
-      verifiedScore: 92,
-      rawScore: 68,
-      tasksPassed: 42,
+      wallet: D.agents.honest.wallet,
+      verifiedScore: 100,
+      rawScore: 100,
+      tasksPassed: 1,
       tasksFailed: 0,
-      usdcEarned: "42.00 USDC",
+      usdcEarned: "1.00 USDC",
       description: "Performs strict bytecode verification, parameter checks, and objective risk analysis."
     },
     {
-      id: 1,
+      id: D.agents.sloppy.agentId,
       name: "Sloppy Analyst (Demo)",
       slug: "sloppy",
-      wallet: "0x614c0962A765ceCbB7F4626aaa2Ed69f99ced644",
-      verifiedScore: 31,
-      rawScore: 98,
+      wallet: D.agents.sloppy.wallet,
+      verifiedScore: 40,
+      rawScore: 40,
       tasksPassed: 0,
-      tasksFailed: 8,
+      tasksFailed: 1,
       usdcEarned: "0.00 USDC",
       description: "Intentionally reports faulty supply and omits privileges to prove validator protection."
     }

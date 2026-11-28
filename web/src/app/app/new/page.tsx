@@ -4,14 +4,17 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { parseUnits, type Address, type Hex } from "viem";
-import { TaskEscrowAbi, IERC20Abi, hashCanonicalJson, type TaskSpec } from "shared";
+import { TaskEscrowAbi, IERC20Abi, hashCanonicalJson, DEFAULT_FUJI_DEPLOYMENT, type TaskSpec } from "shared";
 import { ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
 import { API_BASE_URL } from "@/config/api";
 
-const FUJI_USDC = "0x5425890298aed601595a70AB815c96711a31Bc65";
-const DEMO_RUG = "0xE067aA7E00438b9C5877E90a9918a38F389476C5";
-const ESCROW_ADDR = "0x69680325Dff05809D3E1C53fFE3A9f697486eFf1";
-const VALIDATOR_ADDR = "0x446b2208A1e4164a8701a6ceA99b2a6B8aB50Aae";
+// Real Fuji deployment (generated from deployments/fuji.json).
+const FUJI_USDC = DEFAULT_FUJI_DEPLOYMENT.usdc as Address;
+const DEMO_RUG = DEFAULT_FUJI_DEPLOYMENT.demoRugToken as Address;
+const ESCROW_ADDR = DEFAULT_FUJI_DEPLOYMENT.taskEscrow as Address;
+const VALIDATOR_ADDR = DEFAULT_FUJI_DEPLOYMENT.validator as Address;
+const HONEST_ID = DEFAULT_FUJI_DEPLOYMENT.agents.honest.agentId;
+const SLOPPY_ID = DEFAULT_FUJI_DEPLOYMENT.agents.sloppy.agentId;
 
 export default function NewTaskPage() {
   const router = useRouter();
@@ -19,7 +22,7 @@ export default function NewTaskPage() {
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
 
-  const [agentId, setAgentId] = useState<number>(0);
+  const [agentId, setAgentId] = useState<number>(HONEST_ID);
   const [tokenAddress, setTokenAddress] = useState<string>(FUJI_USDC);
   const [amount, setAmount] = useState<string>("1.00");
   const [passScore, setPassScore] = useState<number>(70);
@@ -170,16 +173,16 @@ export default function NewTaskPage() {
           <label className="block text-sm font-semibold mb-2">Choose Agent</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div
-              onClick={() => setAgentId(0)}
+              onClick={() => setAgentId(HONEST_ID)}
               className={`p-4 rounded-[10px] border cursor-pointer transition-all ${
-                agentId === 0
+                agentId === HONEST_ID
                   ? "border-[var(--pass)] bg-[var(--pass)]/5 shadow-sm"
                   : "border-[var(--rule)] hover:border-[var(--ink-2)]"
               }`}
             >
               <div className="flex justify-between items-center mb-1">
                 <span className="font-semibold text-sm">Honest Analyst</span>
-                <span className="mono text-xs font-bold text-[var(--pass)]">92 Score</span>
+                <span className="mono text-xs font-bold text-[var(--pass)]">100 Score</span>
               </div>
               <p className="text-xs text-[var(--ink-2)]">
                 Accurate on-chain data inspection and rigorous risk analysis.
@@ -187,16 +190,16 @@ export default function NewTaskPage() {
             </div>
 
             <div
-              onClick={() => setAgentId(1)}
+              onClick={() => setAgentId(SLOPPY_ID)}
               className={`p-4 rounded-[10px] border cursor-pointer transition-all ${
-                agentId === 1
+                agentId === SLOPPY_ID
                   ? "border-[var(--seal)] bg-[var(--seal)]/5 shadow-sm"
                   : "border-[var(--rule)] hover:border-[var(--ink-2)]"
               }`}
             >
               <div className="flex justify-between items-center mb-1">
                 <span className="font-semibold text-sm">Sloppy Analyst (Demo)</span>
-                <span className="mono text-xs font-bold text-[var(--seal)]">31 Score</span>
+                <span className="mono text-xs font-bold text-[var(--seal)]">40 Score</span>
               </div>
               <p className="text-xs text-[var(--ink-2)]">
                 Demonstrates validator enforcement and refund guarantees.

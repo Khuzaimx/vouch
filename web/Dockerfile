@@ -1,7 +1,12 @@
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
+
+# Baked into the client bundle at build time.
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 WORKDIR /app
 
@@ -10,18 +15,18 @@ COPY packages/shared ./packages/shared
 COPY web ./web
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile --filter shared --filter web
+RUN pnpm install --frozen-lockfile --trust-lockfile --filter shared --filter web
 RUN pnpm --filter shared build
 
 WORKDIR /app/web
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
-FROM node:20-slim AS runner
+FROM node:22-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV PORT=8080
+ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
 # Copy standalone build and static assets to both root and subfolder paths
@@ -31,6 +36,6 @@ COPY --from=builder /app/web/.next/static ./.next/static
 COPY --from=builder /app/web/public ./web/public
 COPY --from=builder /app/web/public ./public
 
-EXPOSE 8080
+EXPOSE 3000
 
 CMD ["node", "web/server.js"]

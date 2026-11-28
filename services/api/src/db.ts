@@ -57,7 +57,8 @@ class Database {
       try {
         this.pool = new pg.Pool({
           connectionString: dbUrl,
-          ssl: dbUrl.includes("localhost") ? false : { rejectUnauthorized: false }
+          // Local and in-network Postgres (sslmode=disable) has no TLS; hosted Postgres needs it.
+          ssl: dbUrl.includes("localhost") || dbUrl.includes("sslmode=disable") ? false : { rejectUnauthorized: false }
         });
       } catch (err) {
         console.warn("[DB] Pool creation failed, using in-memory store:", err);

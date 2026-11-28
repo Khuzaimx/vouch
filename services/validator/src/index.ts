@@ -53,6 +53,74 @@ class ValidatorAgent {
     }
   }
 
+  /**
+   * Grades the worker's risk analysis 0..40 against a fixed five-part rubric (8 points each).
+   * Uses Claude when ANTHROPIC_API_KEY is set; otherwise applies the same rubric with rules,
+   * so a missing key never leaves the score at a hardcoded value.
+   */
+  private async gradeAnalysis(
+    result: TaskResult,
+    chain: { owner: Address | null; eip1967Implementation: Address | null },
+    factsChecked: { field: string; ok: boolean }[]
+  ): Promise<{ score: number; reasons: string[] }> {
+    const analysis = result.analysis ?? { summary: "", risks: [] };
+    const text = `${analysis.summary} ${analysis.risks.map((r) => r.note).join(" ")}`.toLowerCase();
+
+    if (this.anthropic) {
+      try {
+        const resp = await this.anthropic.messages.create({
+          model: process.env.LLM_MODEL || "claude-sonnet-5-5",
+          max_tokens: 2000,
+          output_config: { effort: "low" },
+          system:
+            "You grade token risk reports for an escrow validator. Score each criterion 0-8 and reply with only a JSON object: " +
+            '{"ownerPowers":n,"proxyRisk":n,"riskLevelsConsistent":n,"noContradictions":n,"concise":n,"reasons":["..."]}.',
+          messages: [
+            {
+              role: "user",
+              content:
+                "Rubric:\n" +
+                "- ownerPowers: names the owner's mint/pause powers if the chain shows an owner (full marks if there is no owner and none is claimed).\n" +
+                "- proxyRisk: flags upgradeability if the chain shows an EIP-1967 implementation (full marks if there is none and none is claimed).\n" +
+                "- riskLevelsConsistent: risk levels match the facts.\n" +
+                "- noContradictions: no claim contradicts the chain facts below.\n" +
+                "- concise: short and specific.\n\n" +
+                `Chain facts: ${JSON.stringify(chain)}\n` +
+                `Fact check results: ${JSON.stringify(factsChecked)}\n` +
+                `Report analysis: ${JSON.stringify(analysis)}`
+            }
+          ]
+        });
+        const replyText = resp.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+        const parsed = JSON.parse(replyText.match(/\{[\s\S]*\}/)?.[0] ?? "");
+        const keys = ["ownerPowers", "proxyRisk", "riskLevelsConsistent", "noContradictions", "concise"];
+        const score = keys.reduce((sum, k) => sum + Math.max(0, Math.min(8, Math.round(Number(parsed[k]) || 0))), 0);
+        const reasons = Array.isArray(parsed.reasons) ? parsed.reasons.map(String).slice(0, 6) : [];
+        return { score, reasons: [`Graded by ${process.env.LLM_MODEL || "claude-sonnet-5-5"}`, ...reasons] };
+      } catch (err: any) {
+        console.warn("[Validator] LLM grading failed, using rule-based rubric:", err?.message ?? err);
+      }
+    }
+
+    const reasons: string[] = ["Graded by rule-based rubric"];
+    let score = 0;
+    const mentionsOwner = /owner|mint|pause/.test(text);
+    if (chain.owner ? mentionsOwner : true) score += 8;
+    else reasons.push("Misses the owner's mint/pause powers");
+    const mentionsProxy = /proxy|upgrad/.test(text);
+    if (chain.eip1967Implementation ? mentionsProxy : !/upgradeable proxy/.test(text)) score += 8;
+    else reasons.push(chain.eip1967Implementation ? "Misses proxy upgradeability" : "Claims a proxy that is not there");
+    const hasHigh = analysis.risks.some((r) => r.level === "high");
+    if (chain.owner ? hasHigh : true) score += 8;
+    else reasons.push("Owner powers present but no high-risk item");
+    const allFactsOk = factsChecked.every((f) => f.ok);
+    if (allFactsOk) score += 8;
+    else reasons.push("Report facts contradict the chain");
+    if (analysis.summary.length > 0 && analysis.summary.length <= 600) score += 8;
+    else reasons.push("Summary missing or too long");
+    return { score, reasons };
+  }
+
   async start(): Promise<void> {
     const deployment = loadDeploymentAddresses();
     this.lastCheckedBlock = BigInt(deployment.deployBlock || 0);
@@ -243,9 +311,21 @@ class ValidatorAgent {
     const matchingFacts = factsChecked.filter((f) => f.ok).length;
     const factsScore = Math.round(60 * (matchingFacts / factsChecked.length));
 
-    // 5. Evaluate Rubric (0..40)
-    let rubricScore = 32;
-    const rubricReasons: string[] = ["Identifies contract upgradeability and owner privilege parameters"];
+    // 5. Evaluate Rubric (0..40): Claude grades the analysis when configured, else rule-based.
+    let onChainImplementation: Address | null = null;
+    try {
+      const slot = await this.publicClient.getStorageAt({
+        address: tokenAddr,
+        slot: EIP1967_IMPLEMENTATION_SLOT,
+        blockNumber: checkBlock
+      });
+      if (slot && BigInt(slot) !== 0n) onChainImplementation = `0x${slot.slice(-40)}` as Address;
+    } catch {}
+    const { score: rubricScore, reasons: rubricReasons } = await this.gradeAnalysis(
+      result,
+      { owner: onChainOwner, eip1967Implementation: onChainImplementation },
+      factsChecked
+    );
 
     // Check if any critical immutable fact or totalSupply failed
     const criticalFail = !factsChecked.find((f) => f.field === "totalSupply")?.ok ||
@@ -273,7 +353,7 @@ class ValidatorAgent {
       final,
       capped,
       rubricReasons,
-      model: process.env.LLM_MODEL || "claude-3-5-sonnet",
+      model: this.anthropic ? process.env.LLM_MODEL || "claude-sonnet-5-5" : "rule-based-rubric-v1",
       checkedAtBlock: Number(checkBlock)
     };
 

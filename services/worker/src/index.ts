@@ -303,12 +303,14 @@ No prose outside JSON.
 Facts: ${JSON.stringify(facts)}`;
 
         const resp = await this.anthropic.messages.create({
-          model: process.env.LLM_MODEL || "claude-3-5-sonnet-20241022",
-          max_tokens: 1000,
+          model: process.env.LLM_MODEL || "claude-sonnet-5-5",
+          max_tokens: 4000,
+          output_config: { effort: "low" },
           messages: [{ role: "user", content: prompt }]
         });
 
-        const text = resp.content[0].type === "text" ? resp.content[0].text : "";
+        // Current models can return a thinking block first, so collect every text block.
+        const text = resp.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
         const jsonMatch = text.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           const parsed = JSON.parse(jsonMatch[0]);

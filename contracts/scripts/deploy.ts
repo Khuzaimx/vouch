@@ -12,6 +12,7 @@ async function main() {
   const fujiPath = path.join(__dirname, "../../deployments/fuji.json");
   const fuji = JSON.parse(fs.readFileSync(fujiPath, "utf8"));
 
+  // Prefer env: fuji.json may still hold addresses from an older wallet set.
   const relayerAddress = process.env.RELAYER_ADDRESS || fuji.relayer;
   if (!relayerAddress) {
     throw new Error("RELAYER_ADDRESS not specified in env or fuji.json");
@@ -58,6 +59,13 @@ async function main() {
   fuji.taskEscrow = escrowAddr;
   fuji.demoRugToken = rugAddr;
   fuji.deployBlock = startBlock;
+  fuji.deployer = deployer.address;
+  fuji.relayer = relayerAddress;
+  fuji.deployTxs = {
+    validationRegistry: validationRegistry.deploymentTransaction()?.hash ?? null,
+    taskEscrow: escrow.deploymentTransaction()?.hash ?? null,
+    demoRugToken: rug.deploymentTransaction()?.hash ?? null,
+  };
 
   fs.writeFileSync(fujiPath, JSON.stringify(fuji, null, 2));
   console.log("Updated deployments/fuji.json successfully!");

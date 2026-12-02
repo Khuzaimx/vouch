@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConnection, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { decodeEventLog, formatUnits, isAddress, parseUnits, type Address } from "viem";
 import { TaskEscrowAbi, IERC20Abi, hashCanonicalJson, DEFAULT_FUJI_DEPLOYMENT as D, type TaskSpec } from "shared";
 import { AlertCircle, ArrowRight, Check, Loader2, Lock } from "lucide-react";
 import { API_BASE_URL } from "@/config/api";
 import { HeroScene } from "@/components/HeroScene";
+import { WalletButton } from "@/components/WalletButton";
 import { Reveal, RiseHeadline } from "@/components/motion";
 import { useVouchBoard } from "@/components/useVouchData";
 
@@ -330,9 +330,9 @@ export default function NewTaskPage() {
                   {/* Wallet state */}
                   <div className="mt-7 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm">
                     {!isConnected ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-white/70">Connect a wallet on Avalanche Fuji</span>
-                        <ConnectButton showBalance={false} chainStatus="none" />
+                      <div className="space-y-3">
+                        <span className="block text-white/70">Connect MetaMask on Avalanche Fuji</span>
+                        <WalletButton className="btn-white w-full" onError={setErrorMessage} />
                       </div>
                     ) : wrongChain ? (
                       <div className="flex flex-wrap items-center justify-between gap-3">

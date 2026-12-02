@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Menu, X } from "lucide-react";
 import { VouchMark } from "./VouchMark";
+import { WalletButton } from "./WalletButton";
 
 const NAV = [
   { href: "/#how-it-works", label: "How it works" },
@@ -61,7 +61,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <div className="hidden sm:block">
-            <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
+            <WalletButton className={dark ? "btn-ghost-dark" : "btn-ink"} />
           </div>
           <Link href="/app/new" className="btn btn-red hidden h-11 px-5 md:inline-flex">
             Post a task
@@ -92,7 +92,7 @@ export function SiteHeader() {
             <Link href="/app/new" className="btn btn-red">
               Post a task
             </Link>
-            <ConnectButton showBalance={false} chainStatus="icon" accountStatus="address" />
+            <WalletButton className="btn-ink" />
           </div>
         </nav>
       </div>

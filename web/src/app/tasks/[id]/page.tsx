@@ -56,16 +56,24 @@ export default function TaskDetailPage() {
   const taskId = String(params?.id ?? "");
   const [task, setTask] = useState<Task | null>(null);
   const [report, setReport] = useState<Report | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "missing" | "offline">("loading");
+  const [state, setState] = useState<"loading" | "waiting" | "ok" | "missing" | "offline">("loading");
 
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout>;
+    const startedAt = Date.now();
     const load = async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/tasks/${taskId}`);
         if (res.status === 404) {
-          setState("missing");
+          if (stop) return;
+          // A task opened straight after funding can be a few blocks ahead of the indexer: keep checking for 2 minutes.
+          if (Date.now() - startedAt < 120_000) {
+            setState("waiting");
+            timer = setTimeout(load, 3000);
+          } else {
+            setState("missing");
+          }
           return;
         }
         const data: Task = await res.json();
@@ -75,7 +83,9 @@ export default function TaskDetailPage() {
         const settled = ["Released", "Refunded", "Expired"].includes(data.status);
         if (!settled) timer = setTimeout(load, 3000); // keep polling until the task settles
       } catch {
-        if (!stop) setState((s) => (s === "ok" ? s : "offline"));
+        if (stop) return;
+        setState((s) => (s === "ok" ? s : "offline"));
+        timer = setTimeout(load, 5000); // try again when the API is back
       }
     };
     load();
@@ -97,11 +107,17 @@ export default function TaskDetailPage() {
     return (
       <div className="py-24 text-center">
         <div className="display text-4xl font-bold">
-          {state === "loading" ? "Loading task…" : state === "missing" ? `Task #${taskId} not found.` : "Can't reach the Vouch API."}
+          {state === "loading"
+            ? "Loading task…"
+            : state === "waiting"
+              ? `Waiting for task #${taskId}…`
+              : state === "missing" ? `Task #${taskId} not found.` : "Can't reach the Vouch API."}
         </div>
         <p className="mt-4 text-[var(--ink-2)]">
-          {state === "missing"
-            ? "It may not be indexed yet. New tasks appear a few seconds after they're funded."
+          {state === "waiting"
+            ? "It was just funded on Avalanche. This page loads it automatically in a few seconds."
+            : state === "missing"
+            ? "No task with this number exists yet. Check the number, or open it from the agent's page."
             : state === "offline"
               ? "The page will work again once the API is back."
               : ""}

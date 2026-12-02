@@ -18,6 +18,7 @@ import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 import { API_BASE_URL } from "@/config/api";
 import { LiveReceipt, type ReceiptData } from "@/components/LiveReceipt";
 import { HeroScene } from "@/components/HeroScene";
+import { CodeHighlight } from "@/components/CodeHighlight";
 import { CountUp, Reveal, RiseHeadline, Tilt } from "@/components/motion";
 
 type Stats = {
@@ -180,9 +181,8 @@ export default function LandingPage() {
     { name: "USDC", note: "Circle test USDC, 6 decimals", address: D.usdc },
   ];
 
-  const code =
-    codeTab === "wallet"
-      ? `import { parseUnits } from "viem";
+  const snippets = {
+    wallet: `import { parseUnits } from "viem";
 
 // 1. Let the escrow pull 1 USDC
 await wallet.writeContract({
@@ -195,8 +195,8 @@ await wallet.writeContract({
   address: TASK_ESCROW, abi: TaskEscrowAbi, functionName: "createTask",
   args: [${D.agents.honest.agentId}n, VALIDATOR, parseUnits("1", 6),
          deadline, 70, specURI, specHash],
-});`
-      : `// Preview: x402 intake returns an HTTP 402 payment challenge
+});`,
+    x402: `// Preview: x402 intake returns an HTTP 402 payment challenge
 const res = await fetch("${API_BASE_URL}/tasks/x402", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -207,7 +207,9 @@ const res = await fetch("${API_BASE_URL}/tasks/x402", {
     deadlineMinutes: 30,
   }),
 });
-// 402 Payment Required → pay with an x402 client, then retry`;
+// 402 Payment Required → pay with an x402 client, then retry`,
+  } as const;
+  const code = snippets[codeTab];
 
   return (
     <div>
@@ -612,9 +614,18 @@ const res = await fetch("${API_BASE_URL}/tasks/x402", {
                   {copied === "code" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
-              <pre className="mono overflow-x-auto p-6 text-[13px] leading-relaxed text-white/85">
-                <code>{code}</code>
-              </pre>
+              {/* Both snippets share one grid cell, so the box keeps the taller one's size on every tab. */}
+              <div className="grid overflow-x-auto">
+                {(["wallet", "x402"] as const).map((t) => (
+                  <pre
+                    key={t}
+                    aria-hidden={codeTab !== t}
+                    className={`mono col-start-1 row-start-1 p-6 text-[13px] leading-relaxed text-white/85 transition-opacity duration-300 ${codeTab === t ? "opacity-100" : "pointer-events-none invisible opacity-0"}`}
+                  >
+                    <CodeHighlight code={snippets[t]} />
+                  </pre>
+                ))}
+              </div>
             </div>
           </Reveal>
         </div>

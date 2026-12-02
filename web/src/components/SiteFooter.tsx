@@ -71,9 +71,8 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="flex flex-col justify-between gap-3 py-6 text-sm text-white/45 sm:flex-row">
+        <div className="py-6 text-sm text-white/45">
           <span>Built for the Avalanche hackathon · Testnet only, no real funds.</span>
-          <span className="mono">MIT · ERC-8004 contracts adapted under CC0</span>
         </div>
       </div>
 

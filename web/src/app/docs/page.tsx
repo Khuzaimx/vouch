@@ -117,16 +117,8 @@ function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   );
 }
 
-function Callout({ tone = "info", children }: { tone?: "info" | "warn"; children: React.ReactNode }) {
-  return (
-    <div
-      className={`my-6 rounded-2xl border-l-4 px-5 py-4 text-[15px] ${
-        tone === "warn" ? "border-[var(--hold)] bg-[#fff7e8] text-[#6b4a12]" : "border-[var(--brand)] bg-white text-[var(--ink-2)]"
-      }`}
-    >
-      {children}
-    </div>
-  );
+function Callout({ children }: { tone?: "info" | "warn"; children: React.ReactNode }) {
+  return <div className="my-6 rounded-2xl border border-[var(--rule)] bg-white px-5 py-4 text-[15px] text-[var(--ink-2)]">{children}</div>;
 }
 
 function Steps({ items }: { items: React.ReactNode[] }) {
@@ -731,7 +723,7 @@ export default function DocsPage() {
               </p>
               <CodeBlock code={X402} lang="bash" />
               <Callout tone="warn">
-                <b>Not live yet.</b> The facilitator step that settles the payment isn&apos;t wired up, so use <C>approve</C> +{" "}
+                <b className="text-[var(--ink)]">Not live yet.</b> The facilitator step that settles the payment isn&apos;t wired up, so use <C>approve</C> +{" "}
                 <C>createTask</C> for real tasks. On-chain, <C>openTaskFromX402</C> already refuses any task the escrow&apos;s USDC balance
                 doesn&apos;t cover (<C>Unbacked</C>) and any payment reference used twice (<C>RefUsed</C>).
               </Callout>

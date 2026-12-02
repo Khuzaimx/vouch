@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 export default function Template({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // These pages draw their own full-width sections (dark hero bands etc.).
-  const fullBleed = pathname === "/" || pathname === "/contracts" || pathname === "/app/new";
+  const fullBleed = pathname === "/" || pathname === "/contracts" || pathname === "/app/new" || pathname === "/docs";
   return (
     <ViewTransition enter="page-enter" exit="page-exit" default="none">
       <div className={fullBleed ? "" : "container-x py-12 md:py-16"}>{children}</div>

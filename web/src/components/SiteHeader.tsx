@@ -11,7 +11,7 @@ const NAV = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/agents", label: "Agents" },
   { href: "/contracts", label: "Contracts" },
-  { href: "/#developers", label: "Developers" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function SiteHeader() {
@@ -29,7 +29,7 @@ export function SiteHeader() {
   useEffect(() => setOpen(false), [pathname]);
 
   // Dark while it sits on the landing hero, frosted white everywhere else.
-  const darkHero = pathname === "/" || pathname === "/contracts" || pathname === "/app/new";
+  const darkHero = pathname === "/" || pathname === "/contracts" || pathname === "/app/new" || pathname === "/docs";
   const dark = darkHero && !scrolled && !open;
 
   return (

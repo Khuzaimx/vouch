@@ -27,6 +27,7 @@ export function SiteFooter() {
       links: [
         { label: "GitHub", href: "https://github.com/Khuzaimx/vouch", external: true },
         { label: "ERC-8004", href: "https://github.com/erc-8004/erc-8004-contracts", external: true },
+        { label: "Docs", href: "/docs" },
         { label: "Developers", href: "/#developers" },
       ],
     },

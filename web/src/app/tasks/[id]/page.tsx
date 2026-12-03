@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Check, Clock, X as XIcon } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Clock, Loader2, X as XIcon } from "lucide-react";
 import { DEFAULT_FUJI_DEPLOYMENT as D } from "shared";
 import { API_BASE_URL } from "@/config/api";
 import { LiveReceipt, type ReceiptData } from "@/components/LiveReceipt";
@@ -50,6 +50,53 @@ const STATUS_STYLE: Record<string, string> = {
   Refunded: "bg-[#ffe4e4] text-[var(--seal)]",
   Expired: "bg-[#ffe4e4] text-[var(--seal)]",
 };
+
+// What each party is doing while a step is in progress. The page cycles through these so the wait never looks frozen.
+const WORKING: Record<number, (agent: string) => string[]> = {
+  0: () => ["Locking USDC in the escrow contract", "Waiting for Avalanche to confirm the deposit"],
+  1: (agent) => [
+    `${agent} picked up the task`,
+    "Reading the token's data from Avalanche",
+    "Checking the owner and proxy settings",
+    "Writing the risk report with AI",
+    "Saving the report and its fingerprint",
+    "Submitting the work on-chain",
+  ],
+  2: () => [
+    "Validator is re-reading the token from the chain",
+    "Comparing each fact in the report to the chain",
+    "Grading the analysis with AI",
+    "Posting the score to the validation registry",
+  ],
+  3: () => ["Keeper is calling settle() on the escrow", "Moving the USDC", "Writing the score to the agent's ERC-8004 reputation"],
+};
+
+/** Rotating status line with animated dots and an elapsed-time counter. */
+function WorkingLine({ messages }: { messages: string[] }) {
+  // Mounts when its step becomes active, so the counter starts there.
+  const [since] = useState(() => Date.now());
+  const [now, setNow] = useState(since);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const elapsed = Math.max(0, Math.floor((now - since) / 1000));
+  // Walk through the messages, then stay on the last one until the step completes.
+  const msg = messages[Math.min(messages.length - 1, Math.floor(elapsed / 4))];
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span key={msg} className="working-msg text-[var(--ink)]">
+        {msg}
+        <span className="working-dots" aria-hidden="true">
+          <span>.</span>
+          <span>.</span>
+          <span>.</span>
+        </span>
+      </span>
+      <span className="mono rounded-full bg-[var(--ground)] px-2.5 py-0.5 text-xs text-[var(--ink-2)]">{elapsed}s</span>
+    </div>
+  );
+}
 
 export default function TaskDetailPage() {
   const params = useParams();
@@ -144,7 +191,7 @@ export default function TaskDetailPage() {
     {
       label: "Validated",
       detail: score !== null ? `Validator ${short(task.validator)} scored it ${score}/100${verdict?.capped ? " (capped)" : ""}` : "Waiting for the validator",
-      e: verdict ? { tx_hash: "", block_number: String(verdict.checkedAtBlock), event_name: "", payload: {} } : undefined,
+      e: verdict ? { tx_hash: "", block_number: "", event_name: "", payload: {} } : undefined,
     },
     {
       label: expired ? "Expired" : passed ? "Paid" : "Refunded",
@@ -158,6 +205,10 @@ export default function TaskDetailPage() {
       e: settled ?? expired,
     },
   ];
+
+  // The first unfinished step is the one being worked on (none once the task is settled or expired).
+  const finished = Boolean(settled || expired);
+  const activeStep = finished ? -1 : steps.findIndex((st) => !st.e);
 
   const receipt: ReceiptData = {
     taskId: Number(task.task_id),
@@ -202,6 +253,7 @@ export default function TaskDetailPage() {
               <ol className="mt-8">
                 {steps.map((s, i) => {
                   const done = Boolean(s.e);
+                  const active = i === activeStep;
                   return (
                     <li key={s.label} className="relative flex gap-5 pb-9 last:pb-0">
                       {i < steps.length - 1 && (
@@ -209,17 +261,34 @@ export default function TaskDetailPage() {
                       )}
                       <span
                         className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${
-                          done ? (i === 3 && !passed ? "bg-[var(--brand)] text-white" : "bg-[var(--ink)] text-white") : "border-2 border-[var(--rule)] text-[var(--ink-2)]"
+                          done
+                            ? i === 3 && !passed
+                              ? "bg-[var(--brand)] text-white"
+                              : "bg-[var(--ink)] text-white"
+                            : active
+                              ? "bg-[var(--brand)] text-white"
+                              : "border-2 border-[var(--rule)] text-[var(--ink-2)]"
                         }`}
                       >
-                        {done ? i === 3 && !passed ? <XIcon className="h-4 w-4" /> : <Check className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                        {active && <span className="absolute inset-0 animate-ping rounded-full bg-[var(--brand)] opacity-30" aria-hidden="true" />}
+                        {done ? (
+                          i === 3 && !passed ? <XIcon className="h-4 w-4" /> : <Check className="h-4 w-4" />
+                        ) : active ? (
+                          <Loader2 className="relative h-4 w-4 animate-spin" />
+                        ) : (
+                          <Clock className="h-4 w-4" />
+                        )}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="display text-xl font-bold">{s.label}</span>
+                          <span className={`display text-xl font-bold ${!done && !active ? "text-[var(--ink-2)]" : ""}`}>{s.label}</span>
                           {s.e?.block_number && <span className="mono text-xs text-[var(--ink-2)]">block {Number(s.e.block_number).toLocaleString("en-US")}</span>}
                         </div>
-                        <div className="mt-1 text-[var(--ink-2)]">{s.detail}</div>
+                        {active ? (
+                          <WorkingLine messages={WORKING[i](agentName(task.agent_id))} />
+                        ) : (
+                          <div className="mt-1 text-[var(--ink-2)]">{done ? s.detail : "Up next"}</div>
+                        )}
                         {s.e?.tx_hash && (
                           <a
                             href={`${TX}${s.e.tx_hash}`}

@@ -306,8 +306,22 @@ h1, h2, h3, h4, h5, h6, .display {
   from { opacity: 0; transform: translateY(36px); filter: blur(6px); }
 }
 
+/* ---------- Task page: in-progress step ---------- */
+.working-msg { display: inline-block; animation: working-in 0.45s var(--ease-out); }
+@keyframes working-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.working-dots span { animation: working-dot 1.4s infinite; opacity: 0.2; }
+.working-dots span:nth-child(2) { animation-delay: 0.2s; }
+.working-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes working-dot {
+  0%, 80%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+
 /* ---------- Reduced motion: show the final state, no movement ---------- */
 @media (prefers-reduced-motion: reduce) {
+  .working-msg, .working-dots span { animation: none; opacity: 1; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .rise-word { transform: none; animation: none; }
